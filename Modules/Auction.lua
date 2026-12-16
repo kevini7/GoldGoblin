@@ -105,27 +105,23 @@ local function update(status)
     G.marketStatus=status
     if G.frame:IsShown() then G.draw() end
 end
-local opened,due,lastSecond
-local function remaining()
-    local elapsed=time()-(G.db.marketAttempt or 0)
-    return elapsed>=0 and math.max(0,930-elapsed) or 0
-end
-local function countdown()
-    local left=remaining()
-    if left==0 then return "Ready" end
-    return string.format("Scan in %d:%02d",math.floor(left/60),left%60)
-end
-local function cached(a)
-    if not full(a) then return false end
-    local ok,n=pcall(a.GetNumReplicateItems)
-    return ok and type(n)=="number" and n>0
-end
+local opened
 function G.scanNow()
     if not opened then update("Open the Auction House first.") return end
-    if scan or G.waiting then G.ahInfo() return end
-    if remaining()>0 and cached(C_AuctionHouse) then G.readCached() return end
-    G.auctionEvent("AUCTION_HOUSE_SHOW")
-    print("Gold Goblin • "..G.marketStatus)
+    if scan or G.waiting then return end
+    local a=C_AuctionHouse
+    if not full(a) or not G.replicationEvent then
+        update("Full scan unavailable. Search the AH to capture prices.")
+        return
+    end
+    G.waiting=time()
+    update("Requesting AH scan. Keep the auction house open.")
+    local ok,result=pcall(a.ReplicateItems)
+    if not ok or result==false then
+        G.waiting=nil
+        update("Scan request failed. Search the AH or retry manually.")
+        print("Gold Goblin • Request failed: "..tostring(result))
+    end
 end
 local function beginScan(n)
     scan={index=0,size=n,batch={},count=0}
@@ -134,36 +130,12 @@ end
 function G.auctionEvent(event,arg)
     local a=C_AuctionHouse or {}
     if event=="AUCTION_HOUSE_CLOSED" then
-        opened,due,G.waiting,scan=nil,nil,nil,nil
-        if not scan and not G.waiting then update("Open the AH for automatic pricing.") end
+        opened,G.waiting,scan=nil,nil,nil
+        update("Open the AH for automatic pricing.")
     elseif event=="AUCTION_HOUSE_SHOW" then
+        if opened then return end
         opened=true
-        if not full(a) or not G.replicationEvent then
-            update("Full scan unavailable. Search the AH to capture prices.")
-            return
-        end
-        local now=time()
-        if scan or G.waiting then return end
-        if remaining()==0 then
-            due=nil
-            G.db.marketAttempt=now
-            G.waiting=now
-            update("Requesting AH scan. Keep the auction house open.")
-            local ok,result=pcall(a.ReplicateItems)
-            if not ok or result==false then
-                G.waiting=nil
-                due=opened
-                update("Scan request failed. Search the AH or try Scan later.")
-                print("Gold Goblin • Request failed: "..tostring(result))
-            end
-        elseif not scan and not G.waiting then
-            due=true
-            if not next(G.market) and cached(a) then
-                G.readCached()
-            else
-                update("Cooldown • Keep the AH open for automatic retry or search now.")
-            end
-        end
+        G.scanNow()
     elseif event=="REPLICATE_ITEM_LIST_UPDATE" and full(a) then
         -- Notifications may continue after completion. Consume one usable
         -- response per request. Explicit cache reads have their own entry point.
@@ -192,21 +164,12 @@ function G.auctionTick()
         end
     elseif G.waiting and time()-G.waiting>45 then
         G.waiting=nil
-        if cached(C_AuctionHouse) then G.readCached() return end
-        due=opened
-        update("No scan response. Search the AH while waiting.")
-    elseif due and opened and not G.waiting and lastSecond~=time() then
-        lastSecond=time()
-        if remaining()==0 then G.auctionEvent("AUCTION_HOUSE_SHOW")
-        elseif G.scanButton and G.scanButton:IsShown() then
-            G.scanButton:SetText(countdown())
-        end
+        update("No scan response. Retry manually or use /gg cached.")
     end
 end
 function G.scanLabel()
     if scan then return "Scanning..." end
     if G.waiting then return "Requesting..." end
-    if due then return countdown() end
     return "Scan AH"
 end
 function G.ahInfo()
@@ -214,7 +177,7 @@ function G.ahInfo()
     local n=0
     for _,q in pairs(G.market) do if time()-q.at<ttl then n=n+1 end end
     print("Gold Goblin • "..n.." fresh prices saved on "..G.realm)
-    print("Gold Goblin • "..countdown().." • AH "..(opened and "open" or "closed"))
+    print("Gold Goblin • "..G.scanLabel().." • AH "..(opened and "open" or "closed"))
     if scan then G.marketStatus=progress() end
     print("Gold Goblin • "..G.marketStatus)
     print("Scan: "..tostring(not not (full(a) and G.replicationEvent))..
@@ -234,5 +197,5 @@ function G.readCached()
             return
         end
     end
-    print("Gold Goblin • No cached list. Open the AH after the scan cooldown.")
+    print("Gold Goblin • No cached list. Open the AH and use /gg scan.")
 end

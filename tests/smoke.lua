@@ -104,7 +104,7 @@ a.GetReplicateItemInfo=function(i)
     return "Herb",0,5,0,0,0,0,0,0,i==65788 and 100 or 500
 end
 a.GetReplicateItemLink=function(i) return "|Hitem:"..(100+i%5000)..":0|h[Herb]|h" end
-G.db.marketAttempt=nil
+events:OnEvent("AUCTION_HOUSE_CLOSED")
 events:OnEvent("AUCTION_HOUSE_SHOW")
 for tick=1,264 do
     events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
@@ -129,9 +129,10 @@ assert(G.realm=="Realm 42")
 a.GetNumReplicateItems=function() return 0 end
 local hits=0
 a.ReplicateItems=function() hits=hits+1 end
-G.db.marketAttempt=clock-900
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+G.db.marketAttempt=clock
 events:OnEvent("AUCTION_HOUSE_SHOW")
-assert(G.scanLabel()=="Scan in 0:30")
+assert(hits==1 and G.waiting)
 events:OnEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 assert(G.unit(4)==345)
 local found=false
@@ -149,10 +150,10 @@ assert(hits==1)
 G.market[4]=nil
 G.db.marketAttempt=clock-10
 a.GetNumReplicateItems=function() return 1 end
-events:OnEvent("AUCTION_HOUSE_SHOW")
+G.readCached()
 events:OnUpdate()
 assert(G.unit(100)==100 and hits==1)
-print("Cooldown, search visibility, blank realm and cached recovery passed")
+print("Immediate request, search visibility, blank realm and cached recovery passed")
 G.db.names[2589],G.db.names[2996]=nil,nil
 local loads=0
 C_Item={RequestLoadItemDataByID=function() loads=loads+1 end}
@@ -190,3 +191,21 @@ events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
 events:OnUpdate()
 assert(reads==65846 and hits==3)
 print("Duplicate notifications ignored and next request accepted")
+
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+a.GetNumReplicateItems=function() return 1 end
+events:OnEvent("AUCTION_HOUSE_SHOW")
+for i=1,2 do
+    G.scanNow()
+    assert(hits==3+i)
+    events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+    events:OnUpdate()
+    assert(G.scanLabel()=="Scan AH")
+    events:OnEvent("AUCTION_HOUSE_SHOW")
+    assert(hits==3+i)
+    if i==1 then SlashCmdList.GOLDGOBLIN("scan") end
+end
+a.ReplicateItems=function() return false end
+G.scanNow()
+assert(not G.waiting and G.marketStatus:find("failed"))
+print("Immediate rescan, duplicate protection and rejection passed")
