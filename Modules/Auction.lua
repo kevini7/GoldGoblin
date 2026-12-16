@@ -127,14 +127,14 @@ function G.scanNow()
     G.auctionEvent("AUCTION_HOUSE_SHOW")
     print("Gold Goblin • "..G.marketStatus)
 end
-local function failed()
-    scan=nil
-    update("Scan unavailable. Search at the AH. Type /gg ah for details.")
+local function beginScan(n)
+    scan={index=0,size=n,batch={},count=0}
+    update(progress())
 end
 function G.auctionEvent(event,arg)
     local a=C_AuctionHouse or {}
     if event=="AUCTION_HOUSE_CLOSED" then
-        opened,due=nil,nil
+        opened,due,G.waiting,scan=nil,nil,nil,nil
         if not scan and not G.waiting then update("Open the AH for automatic pricing.") end
     elseif event=="AUCTION_HOUSE_SHOW" then
         opened=true
@@ -165,13 +165,14 @@ function G.auctionEvent(event,arg)
             end
         end
     elseif event=="REPLICATE_ITEM_LIST_UPDATE" and full(a) then
-        G.waiting=nil
+        -- Notifications may continue after completion. Consume one usable
+        -- response per request. Explicit cache reads have their own entry point.
+        if not opened or not G.waiting or scan then return end
         local ok,n=pcall(a.GetNumReplicateItems)
         if ok and type(n)=="number" and n>0 then
-            if scan and scan.size==n then return end
-            scan={index=0,size=n,batch={},count=0}
-            update(progress())
-        else failed() end
+            G.waiting=nil
+            beginScan(n)
+        end
     elseif event=="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" and a.GetBrowseResults then
         local ok,err=pcall(browse,a)
         if not ok then print("Gold Goblin • "..tostring(err)) end
@@ -228,7 +229,7 @@ function G.readCached()
     if full(a) then
         local ok,n=pcall(a.GetNumReplicateItems)
         if ok and type(n)=="number" and n>0 then
-            G.auctionEvent("REPLICATE_ITEM_LIST_UPDATE")
+            beginScan(n)
             print("Gold Goblin • Reading cached listings. Their age is unknown.")
             return
         end

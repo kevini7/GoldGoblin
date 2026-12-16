@@ -104,6 +104,8 @@ a.GetReplicateItemInfo=function(i)
     return "Herb",0,5,0,0,0,0,0,0,i==65788 and 100 or 500
 end
 a.GetReplicateItemLink=function(i) return "|Hitem:"..(100+i%5000)..":0|h[Herb]|h" end
+G.db.marketAttempt=nil
+events:OnEvent("AUCTION_HOUSE_SHOW")
 for tick=1,264 do
     events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
     events:OnUpdate()
@@ -162,3 +164,29 @@ a.GetItemKeyInfo=function(key) if key.itemID==2996 then return {itemName="Bolt o
 assert(G.resolveName(2589)=="Linen Cloth" and G.unit(2589)==21)
 assert(G.resolveName(2996)=="Bolt of Linen Cloth" and G.unit(2996)==83)
 print("Delayed names and browse pricing passed")
+
+-- Reproduce repeated list notifications even after a full pass.
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+clock=clock+1000
+local reads=0
+a.GetNumReplicateItems=function() return 65596 end
+a.GetReplicateItemInfo=function(i)
+    reads=reads+1
+    return "Test",0,1,0,0,0,0,0,0,200,0,0,0,0,0,0,1+i%5896
+end
+events:OnEvent("AUCTION_HOUSE_SHOW")
+for i=1,1000 do
+    events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+    events:OnUpdate()
+end
+assert(reads==65596 and G.marketStatus:find("5896 prices") and hits==2)
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+events:OnUpdate()
+assert(reads==65596)
+clock=clock+1000
+events:OnEvent("AUCTION_HOUSE_SHOW")
+events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+events:OnUpdate()
+assert(reads==65846 and hits==3)
+print("Duplicate notifications ignored and next request accepted")
