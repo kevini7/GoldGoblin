@@ -58,20 +58,41 @@ local function full(a)
         type(a.GetNumReplicateItems)=="function" and type(a.GetReplicateItemInfo)=="function"
 end
 local scan
+local function progress()
+    return string.format("Scan %d%% • %d/%d listings • %d items priced",
+        math.floor(100*scan.index/scan.size),scan.index,scan.size,scan.count)
+end
 local function readChunk(a)
     local last=math.min(scan.index+249,scan.size-1)
     for i=scan.index,last do
-        local _,_,qty,_,_,_,_,_,_,buyout,_,_,_,_,_,_,id=a.GetReplicateItemInfo(i)
+        local name,_,qty,_,_,_,_,_,_,buyout,_,_,_,_,_,_,id=a.GetReplicateItemInfo(i)
         if type(qty)=="number" and qty>0 and type(buyout)=="number" then
+            if type(id)~="number" and buyout>0 and a.GetReplicateItemLink then
+                local link=a.GetReplicateItemLink(i)
+                id=link and tonumber(link:match("item:(%d+)"))
+            end
+            local prior=scan.batch[id]
             offer(scan.batch,id,buyout/qty)
+            if not prior and scan.batch[id] then
+                scan.count=scan.count+1
+                if type(name)=="string" then G.db.names[id]=name end
+            end
         end
     end
     scan.index=last+1
     if scan.index>=scan.size then
         local batch=scan.batch
         scan=nil
-        publish(batch,"Scan")
+        if next(batch) then
+            publish(batch,"Scan")
+        else
+            G.marketStatus="Scan finished without usable buyouts. Try an AH search."
+            if G.frame:IsShown() then G.draw() end
+        end
         print("Gold Goblin • "..G.marketStatus)
+    else
+        G.marketStatus=progress()
+        if scan.index%5000==0 and G.frame:IsShown() then G.draw() end
     end
 end
 local function update(status)
@@ -86,6 +107,7 @@ function G.auctionEvent(event,arg)
     local a=C_AuctionHouse or {}
     if event=="AUCTION_HOUSE_SHOW" then
         local now=time()
+        if scan or G.waiting then return end
         if full(a) and G.replicationEvent and now-(G.db.marketAttempt or 0)>=930 then
             G.db.marketAttempt=now
             G.waiting=now
@@ -99,20 +121,26 @@ function G.auctionEvent(event,arg)
         G.waiting=nil
         local ok,n=pcall(a.GetNumReplicateItems)
         if ok and type(n)=="number" and n>0 then
-            scan={index=0,size=n,batch={}}
-            update("Reading "..n.." auction listings...")
+            if scan and scan.size==n then return end
+            scan={index=0,size=n,batch={},count=0}
+            update(progress())
         else failed() end
     elseif event=="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" and a.GetBrowseResults then
-        if not pcall(browse,a) then failed() end
+        pcall(browse,a)
     elseif event=="COMMODITY_SEARCH_RESULTS_UPDATED" and a.GetCommoditySearchResultInfo then
-        if not pcall(commodity,a,arg) then failed() end
+        pcall(commodity,a,arg)
     elseif event=="ITEM_SEARCH_RESULTS_UPDATED" and a.GetItemSearchResultInfo then
-        if not pcall(items,a,arg) then failed() end
+        pcall(items,a,arg)
     end
 end
 function G.auctionTick()
     if scan then
-        if not pcall(readChunk,C_AuctionHouse) then failed() end
+        local ok,err=pcall(readChunk,C_AuctionHouse)
+        if not ok then
+            scan=nil
+            G.marketStatus="Scan error: "..tostring(err)
+            print("Gold Goblin • "..G.marketStatus)
+        end
     elseif G.waiting and time()-G.waiting>45 then
         G.waiting=nil
         failed()
@@ -120,8 +148,27 @@ function G.auctionTick()
 end
 function G.ahInfo()
     local a=C_AuctionHouse or {}
+    local n=0
+    for _,q in pairs(G.market) do if time()-q.at<ttl then n=n+1 end end
+    print("Gold Goblin • "..n.." fresh prices saved on "..GetRealmName())
+    if scan then G.marketStatus=progress() end
     print("Gold Goblin • "..G.marketStatus)
     print("Scan: "..tostring(not not (full(a) and G.replicationEvent))..
         " Browse: "..type(a.GetBrowseResults).." Commodity: "..type(a.GetCommoditySearchResultInfo)..
         " Item: "..type(a.GetItemSearchResultInfo))
+end
+
+-- Re-read a list already held by the client without requesting another scan.
+function G.readCached()
+    if scan or G.waiting then G.ahInfo() return end
+    local a=C_AuctionHouse
+    if full(a) then
+        local ok,n=pcall(a.GetNumReplicateItems)
+        if ok and type(n)=="number" and n>0 then
+            G.auctionEvent("REPLICATE_ITEM_LIST_UPDATE")
+            print("Gold Goblin • Reading cached listings. Their age is unknown.")
+            return
+        end
+    end
+    print("Gold Goblin • No cached list. Open the AH after the scan cooldown.")
 end

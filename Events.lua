@@ -25,5 +25,6 @@ SLASH_GOLDGOBLIN1="/gg"
 SLASH_GOLDGOBLIN2="/goldgoblin"
 SlashCmdList.GOLDGOBLIN=function(msg)
     if msg=="ah" then G.ahInfo() return end
+    if msg=="cached" then G.readCached() return end
     if G.frame:IsShown() then G.frame:Hide() else G.draw() G.frame:Show() end
 end

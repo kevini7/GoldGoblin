@@ -97,3 +97,24 @@ GetRealmName=function() return "Other" end
 G.load()
 assert(G.unit(3)==nil)
 print("Auction tests passed")
+local a=C_AuctionHouse
+a.ReplicateItems=function() end
+a.GetNumReplicateItems=function() return 65789 end
+a.GetReplicateItemInfo=function(i)
+    return "Herb",0,5,0,0,0,0,0,0,i==65788 and 100 or 500
+end
+a.GetReplicateItemLink=function(i) return "|Hitem:"..(100+i%5000)..":0|h[Herb]|h" end
+for tick=1,264 do
+    events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+    events:OnUpdate()
+    if tick==100 then
+        assert(G.marketStatus:find("25000/65789") and not G.market[100])
+    end
+end
+assert(G.unit(888)==20 and G.marketStatus:find("5000 prices"))
+G.ahInfo()
+print("Large scan passed")
+a.GetNumReplicateItems=function() return 1 end
+SlashCmdList.GOLDGOBLIN("cached")
+events:OnUpdate()
+assert(G.marketStatus:find("1 prices"))
