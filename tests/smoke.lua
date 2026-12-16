@@ -59,3 +59,41 @@ assert(G.db.history[2].value==10203 and G.db.prices[3]==999)
 assert(G.rankings()[2].seconds==3600 and G.rankings()[2].value==10303)
 assert(#G.catalog()==3 and #G.archive(false)==2 and #G.archive(true)==2)
 print("Smoke tests passed")
+local requests=0
+C_AuctionHouse={
+    ReplicateItems=function() requests=requests+1 end,
+    GetNumReplicateItems=function() return 251 end,
+    GetReplicateItemInfo=function(i)
+        return "Test",0,10,0,0,0,0,0,0,i==250 and 1250 or 2000,0,0,0,0,0,0,3
+    end,
+    GetBrowseResults=function() return {{itemKey={itemID=4},minPrice=345}} end,
+    GetNumCommoditySearchResults=function() return 1 end,
+    GetCommoditySearchResultInfo=function() return {unitPrice=333} end,
+    GetNumItemSearchResults=function() return 1 end,
+    GetItemSearchResultInfo=function() return {buyoutAmount=200,quantity=4} end
+}
+events:OnEvent("AUCTION_HOUSE_SHOW")
+events:OnEvent("AUCTION_HOUSE_SHOW")
+assert(requests==1)
+events:OnEvent("REPLICATE_ITEM_LIST_UPDATE")
+G.auctionTick()
+assert(not G.market[3])
+G.auctionTick()
+assert(G.unit(3)==999)
+G.db.prices[3]=nil
+assert(G.unit(3)==125 and G.db.history[1].value==15500)
+C_AuctionHouse.ReplicateItems=nil
+events:OnEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+assert(G.unit(4)==345)
+events:OnEvent("COMMODITY_SEARCH_RESULTS_UPDATED",4)
+assert(G.unit(4)==333)
+events:OnEvent("ITEM_SEARCH_RESULTS_UPDATED",{itemID=4})
+assert(G.unit(4)==50)
+G.market[4].at=time()-86401
+assert(G.unit(4)==nil)
+G.load()
+assert(G.unit(3)==125)
+GetRealmName=function() return "Other" end
+G.load()
+assert(G.unit(3)==nil)
+print("Auction tests passed")

@@ -4,8 +4,8 @@ function G.catalog()
     for id in pairs(G.db.names) do ids[id]=true end
     for id in pairs(G.db.prices) do ids[id]=true end
     for id in pairs(ids) do
-        local p=G.db.prices[id]
-        rows[#rows+1]={G.db.names[id] or "Item "..id,id,p and G.money(p) or "Unpriced", "",id=id}
+        local p,source=G.unit(id)
+        rows[#rows+1]={G.db.names[id] or "Item "..id,id,p and G.money(p) or "Unpriced", source,id=id}
     end
     table.sort(rows,function(a,b) return a[1]<b[1] end)
     return rows
@@ -30,6 +30,14 @@ function G.editor(f,button)
     end
     cost:SetScript("OnEnterPressed",save)
     local submit=button("Save price",330,118,112,save)
+    local auto=button("Use AH",450,118,86,function()
+        local key=tonumber(id:GetText())
+        if key then
+            G.db.prices[key]=nil
+            cost:SetText("")
+            G.draw()
+        end
+    end)
     function G.select(idNumber)
         id:SetText(tostring(idNumber))
         cost:SetText(tostring(G.db.prices[idNumber] or ""))
@@ -37,6 +45,6 @@ function G.editor(f,button)
         cost:HighlightText()
     end
     function G.editing(on)
-        for _,w in ipairs({id,cost,submit}) do if on then w:Show() else w:Hide() end end
+        for _,w in ipairs({id,cost,submit,auto}) do if on then w:Show() else w:Hide() end end
     end
 end

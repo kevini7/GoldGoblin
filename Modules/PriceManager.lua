@@ -8,7 +8,7 @@ end
 function G.value(bucket)
     local value,missing=bucket.coins,0
     for id,n in pairs(bucket.items) do
-        local p=G.db.prices[id]
+        local p=G.unit(id)
         if p then value=value+p*n else missing=missing+n end
     end
     return value,missing

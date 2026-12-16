@@ -1,6 +1,6 @@
-# Gold Goblin 1.0.0 beta 1
+# Gold Goblin 1.2.0 beta 1
 
-WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. This beta uses manual prices only.
+WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. Full scanning depends on client support. Open the AH and wait for the scan, or search for your materials. Type `/gg ah` to check support. Scans request at most once every 15 minutes 30 seconds. Quotes expire after 24 hours and are scoped to the realm. Prices shows tracked items. Use AH removes a manual override. Automatic prices use the lowest observed buyout per unit or the browse minimum. Item variants share an ID. These are estimates, not guaranteed sales.
 
 ## Install and try it
 
@@ -12,7 +12,7 @@ WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHo
 
 ## Beta limits
 
-Only recognized personal loot and pushed item chat formats with item links, and supported loot coin messages, count. Some rewards may also generate these messages. Custom formats, currencies, suppressed messages and some localized money formats may be missed. Check actual stacks and coins against chat on your first run. If they differ, record the exact chat line and expected count. Prices and history are shared across realms on the same account. No automatic auction scanning.
+Only recognized personal loot and pushed item chat formats with item links, and supported loot coin messages, count. Some rewards may also generate these messages. Custom formats, currencies, suppressed messages and some localized money formats may be missed. Check actual stacks and coins against chat on your first run. If they differ, record the exact chat line and expected count. Prices and history are shared across realms on the same account. Manual prices take priority.
 
 ## Development
 

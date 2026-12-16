@@ -96,15 +96,15 @@ function G.draw()
             details:SetText("Estimated  "..G.money(value).."      Per hour  "..G.rate(value,s.seconds))
             note:SetText("Coins  "..G.money(s.coins).."     Unpriced units  "..missing.."     Click an item to price it.")
             for id,n in pairs(s.items) do
-                local p=G.db.prices[id]
+                local p=G.unit(id)
                 rows[#rows+1]={G.db.names[id],n,p and G.money(p*n) or "Unpriced",id,id=id}
             end
             table.sort(rows,function(a,b) return a[1]<b[1] end)
         else details:SetText("Start a session to track your loot. Closing this window keeps it running.") end
     elseif tab=="Prices" then
-        status:SetText("Select an item or enter its ID. 100 copper = 1 silver.")
+        status:SetText(G.marketStatus)
         details:SetText("  Item ID                                Copper per unit")
-        header({"Item","ID","Unit price",""})
+        header({"Item","ID","Unit price","Source"})
         rows=G.catalog()
     else
         local zones=tab=="Zones"
