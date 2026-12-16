@@ -76,7 +76,9 @@ local stop=button("End & save",380,451,160,function() G.finish() tab="History" p
 G.editor(f,button)
 G.scanButton=button("Scan AH",370,410,166,G.scanNow)
 local function enable(w,on) if on then w:Enable() else w:Disable() end end
+local retries=0
 function G.draw()
+    retries=0
     G.tick()
     local s=G.current
     local running=s and s.last
@@ -122,6 +124,11 @@ function G.draw()
     enable(nextPage,page<pages)
     for i,line in ipairs(lines) do
         local row=rows[(page-1)*9+i]
+        line.pending=nil
+        if tab=="Prices" and row then
+            local name=G.resolveName(row.id)
+            if name then row[1]=name else line.pending=row end
+        end
         line.set(row or (i==1 and {"No entries yet","","",""}))
         line.hit.item=row and row.id
         enable(line.hit,line.hit.item)
@@ -130,5 +137,21 @@ end
 local elapsed=0
 f:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt
-    if elapsed>=.5 then elapsed=0 if tab=="Dashboard" then G.draw() end end
+    if elapsed<.5 then return end
+    elapsed=0
+    if tab=="Dashboard" then G.draw()
+    elseif tab=="Prices" and retries<30 then
+        retries=retries+1
+        for _,line in ipairs(lines) do
+            local row=line.pending
+            if row then
+                local name=G.resolveName(row.id)
+                if name then
+                    row[1]=name
+                    line.set(row)
+                    line.pending=nil
+                end
+            end
+        end
+    end
 end)

@@ -151,3 +151,14 @@ events:OnEvent("AUCTION_HOUSE_SHOW")
 events:OnUpdate()
 assert(G.unit(100)==100 and hits==1)
 print("Cooldown, search visibility, blank realm and cached recovery passed")
+G.db.names[2589],G.db.names[2996]=nil,nil
+local loads=0
+C_Item={RequestLoadItemDataByID=function() loads=loads+1 end}
+a.GetBrowseResults=function() return {{itemKey={itemID=2589},minPrice=21},{itemKey={itemID=2996},minPrice=83}} end
+events:OnEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+assert(not G.resolveName(2589) and not G.resolveName(2589) and loads==1)
+C_Item.GetItemInfo=function(id) if id==2589 then return "Linen Cloth" end end
+a.GetItemKeyInfo=function(key) if key.itemID==2996 then return {itemName="Bolt of Linen Cloth"} end end
+assert(G.resolveName(2589)=="Linen Cloth" and G.unit(2589)==21)
+assert(G.resolveName(2996)=="Bolt of Linen Cloth" and G.unit(2996)==83)
+print("Delayed names and browse pricing passed")

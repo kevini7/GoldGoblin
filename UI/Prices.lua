@@ -49,3 +49,30 @@ function G.editor(f,button)
         for _,w in ipairs({id,cost,submit,auto}) do if on then w:Show() else w:Hide() end end
     end
 end
+
+-- Only request names for visible rows, even with thousands of quotes.
+local attempts={}
+function G.resolveName(id)
+    local name=G.db.names[id]
+    if name and name~="" and name~="Item "..id then return name end
+    local api=C_Item or {}
+    local function lookup(fn,key)
+        if type(fn)=="function" then
+            local ok,value=pcall(fn,key)
+            if ok and type(value)=="string" and value~="" then return value end
+        end
+    end
+    name=lookup(api.GetItemNameByID,id) or lookup(api.GetItemInfo,id) or lookup(GetItemInfo,id)
+    if not name and C_AuctionHouse and C_AuctionHouse.GetItemKeyInfo then
+        local ok,info=pcall(C_AuctionHouse.GetItemKeyInfo,{itemID=id,itemLevel=0,itemSuffix=0,battlePetSpeciesID=0})
+        if ok and type(info)=="table" then name=info.itemName end
+    end
+    if type(name)=="string" and name~="" then
+        G.db.names[id]=name
+        return name
+    end
+    if api.RequestLoadItemDataByID and not attempts[id] then
+        attempts[id]=true
+        pcall(api.RequestLoadItemDataByID,id)
+    end
+end
