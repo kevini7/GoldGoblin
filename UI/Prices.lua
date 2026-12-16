@@ -1,6 +1,7 @@
 local G=GoldGoblin
 function G.catalog()
     local rows,ids={},{}
+    for id in pairs(G.market) do ids[id]=true end
     for id in pairs(G.db.names) do ids[id]=true end
     for id in pairs(G.db.prices) do ids[id]=true end
     for id in pairs(ids) do

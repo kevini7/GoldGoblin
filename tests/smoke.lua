@@ -118,3 +118,36 @@ a.GetNumReplicateItems=function() return 1 end
 SlashCmdList.GOLDGOBLIN("cached")
 events:OnUpdate()
 assert(G.marketStatus:find("1 prices"))
+local clock=100000
+time=function() return clock end
+GetRealmName=function() return "" end
+GetRealmID=function() return 42 end
+G.load()
+assert(G.realm=="Realm 42")
+a.GetNumReplicateItems=function() return 0 end
+local hits=0
+a.ReplicateItems=function() hits=hits+1 end
+G.db.marketAttempt=clock-900
+events:OnEvent("AUCTION_HOUSE_SHOW")
+assert(G.scanLabel()=="Scan in 0:30")
+events:OnEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+assert(G.unit(4)==345)
+local found=false
+for _,row in ipairs(G.catalog()) do if row.id==4 then found=true end end
+assert(found)
+clock=clock+30
+events:OnUpdate()
+assert(hits==1)
+clock=clock+46
+events:OnUpdate()
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+clock=clock+1000
+events:OnUpdate()
+assert(hits==1)
+G.market[4]=nil
+G.db.marketAttempt=clock-10
+a.GetNumReplicateItems=function() return 1 end
+events:OnEvent("AUCTION_HOUSE_SHOW")
+events:OnUpdate()
+assert(G.unit(100)==100 and hits==1)
+print("Cooldown, search visibility, blank realm and cached recovery passed")

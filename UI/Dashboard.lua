@@ -74,6 +74,7 @@ local start=button("Start",20,451,160,function() G.start() G.draw() end)
 local pause=button("Pause",200,451,160,function() G.pause() G.draw() end)
 local stop=button("End & save",380,451,160,function() G.finish() tab="History" page=1 G.draw() end)
 G.editor(f,button)
+G.scanButton=button("Scan AH",370,410,166,G.scanNow)
 local function enable(w,on) if on then w:Enable() else w:Disable() end end
 function G.draw()
     G.tick()
@@ -85,6 +86,7 @@ function G.draw()
     enable(stop,s)
     pause:SetText(s and not running and "Resume" or "Pause")
     G.editing(tab=="Prices")
+    if tab=="Prices" then G.scanButton:SetText(G.scanLabel()) G.scanButton:Show() else G.scanButton:Hide() end
     details:SetText("")
     note:SetText("")
     local rows={}

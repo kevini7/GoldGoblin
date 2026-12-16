@@ -4,6 +4,11 @@ function G.load()
     G.db = GoldGoblinDB
     G.db.markets=G.db.markets or {}
     local realm=GetRealmName()
+    if not realm or realm=="" then
+        local id=GetRealmID and GetRealmID()
+        realm=id and ("Realm "..id) or "Unknown realm"
+    end
+    G.realm=realm
     G.db.markets[realm]=G.db.markets[realm] or {}
     G.market=G.db.markets[realm]
 end

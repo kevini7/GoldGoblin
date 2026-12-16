@@ -7,7 +7,7 @@ events:SetScript("OnEvent",function(self,event,msg)
         G.load()
         self:UnregisterEvent(event)
         for _,e in ipairs({"CHAT_MSG_LOOT","CHAT_MSG_MONEY","ZONE_CHANGED_NEW_AREA","ZONE_CHANGED","PLAYER_LOGOUT"}) do self:RegisterEvent(e) end
-        for _,e in ipairs({"AUCTION_HOUSE_SHOW","REPLICATE_ITEM_LIST_UPDATE",
+        for _,e in ipairs({"AUCTION_HOUSE_CLOSED","AUCTION_HOUSE_SHOW","REPLICATE_ITEM_LIST_UPDATE",
             "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED","COMMODITY_SEARCH_RESULTS_UPDATED",
             "ITEM_SEARCH_RESULTS_UPDATED"}) do
             local ok,result=pcall(self.RegisterEvent,self,e)
@@ -25,6 +25,7 @@ SLASH_GOLDGOBLIN1="/gg"
 SLASH_GOLDGOBLIN2="/goldgoblin"
 SlashCmdList.GOLDGOBLIN=function(msg)
     if msg=="ah" then G.ahInfo() return end
+    if msg=="scan" then G.scanNow() return end
     if msg=="cached" then G.readCached() return end
     if G.frame:IsShown() then G.frame:Hide() else G.draw() G.frame:Show() end
 end
