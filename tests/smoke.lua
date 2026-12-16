@@ -1,0 +1,61 @@
+local now,zone,player=0,"Wetlands","Mage"
+function GetTime() return now end
+function GetRealZoneText() return zone end
+function UnitName() return player end
+function GetRealmName() return "Forever" end
+time,date=os.time,os.date
+SlashCmdList={}
+LOOT_ITEM_SELF="You receive loot: %s."
+LOOT_ITEM_SELF_MULTIPLE="You receive loot: %sx%d."
+YOU_LOOT_MONEY="You loot %s"
+GOLD_AMOUNT,SILVER_AMOUNT,COPPER_AMOUNT="%d Gold","%d Silver","%d Copper"
+local events
+local function noop() end
+function CreateFrame()
+    local w={CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
+    function w:SetScript(key,fn)
+        self[key]=fn
+        if key=="OnEvent" then events=self end
+    end
+    return setmetatable(w,{__index=function() return noop end})
+end
+for file in io.lines("GoldGoblin.toc") do if file:match("%.lua$") then dofile(file) end end
+events:OnEvent("ADDON_LOADED","GoldGoblin")
+SlashCmdList.GOLDGOBLIN()
+local G=GoldGoblin
+G.start()
+assert(G.price(1,950) and G.price(2,285) and not G.price(3,-1))
+local function loot(id,name,count)
+    events:OnEvent("CHAT_MSG_LOOT","You receive loot: |cff00ff00|Hitem:"..id..":0|h["..name.."]|h|r"..count..".")
+end
+loot(1,"Swiftthistle","x12")
+loot(2,"Kingsblood","x14")
+G.loot("Someone receives loot: |Hitem:1|h[Test]|h.")
+G.cash("You loot 10 Copper")
+now=1800
+G.draw()
+assert(G.value(G.current)==15400 and G.rate(15400,G.current.seconds)=="3g 08s 00c")
+G.pause()
+now=2100
+loot(1,"Swiftthistle","")
+zone="Westfall"
+G.pause()
+loot(3,"Cloth","")
+assert(select(2,G.value(G.current))==1)
+G.price(3,100)
+now=2700
+G.finish()
+G.finish()
+G.price(3,999)
+assert(#G.db.history==1 and G.db.history[1].value==15500)
+assert(G.rankings()[1].seconds==1800 and G.rankings()[2].seconds==600)
+player="Divine Dummy"
+G.load()
+G.start()
+G.cash("You loot 1 Gold, 2 Silver, 3 Copper")
+now=5700
+events:OnEvent("PLAYER_LOGOUT")
+assert(G.db.history[2].value==10203 and G.db.prices[3]==999)
+assert(G.rankings()[2].seconds==3600 and G.rankings()[2].value==10303)
+assert(#G.catalog()==3 and #G.archive(false)==2 and #G.archive(true)==2)
+print("Smoke tests passed")

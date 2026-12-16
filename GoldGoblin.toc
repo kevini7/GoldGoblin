@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Gold Goblin
+## Notes: Personal farming sessions and account-wide zone comparisons
+## Version: 1.0.0-beta1
+## SavedVariables: GoldGoblinDB
+Core.lua
+Database.lua
+Modules/PriceManager.lua
+Modules/ZoneAnalytics.lua
+Modules/SessionTracker.lua
+Modules/LootTracker.lua
+UI/History.lua
+UI/Prices.lua
+UI/Dashboard.lua
+Events.lua

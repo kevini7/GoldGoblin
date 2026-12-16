@@ -1,0 +1,132 @@
+local G=GoldGoblin
+local f=CreateFrame("Frame","GoldGoblinWindow",UIParent)
+G.frame=f
+f:SetSize(560,494)
+f:SetPoint("CENTER")
+f:SetFrameStrata("DIALOG")
+f:SetClampedToScreen(true)
+f:EnableMouse(true)
+f:SetMovable(true)
+f:RegisterForDrag("LeftButton")
+f:SetScript("OnDragStart",function() f:StartMoving() end)
+f:SetScript("OnDragStop",function() f:StopMovingOrSizing() end)
+f:Hide()
+local function bar(y,h,r,g,b)
+    local t=f:CreateTexture(nil,"BACKGROUND")
+    t:SetPoint("TOPLEFT",0,-y)
+    t:SetSize(560,h)
+    t:SetColorTexture(r,g,b,.98)
+    t:SetDrawLayer("BACKGROUND",y==0 and -2 or 0)
+end
+bar(0,494,.035,.065,.058)
+bar(1,2,.93,.68,.24)
+bar(151,26,.12,.19,.15)
+local function label(x,y,w,font)
+    local l=f:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
+    l:SetPoint("TOPLEFT",x,-y)
+    l:SetSize(w,20)
+    l:SetJustifyH("LEFT")
+    l:SetWordWrap(false)
+    return l
+end
+local function button(title,x,y,w,fn)
+    local b=CreateFrame("Button",nil,f,"UIPanelButtonTemplate")
+    b:SetSize(w,25)
+    b:SetPoint("TOPLEFT",x,-y)
+    b:SetText(title)
+    b:SetScript("OnClick",fn)
+    return b
+end
+label(20,14,245,"GameFontNormalLarge"):SetText("GOLD GOBLIN")
+button("X",510,10,32,function() f:Hide() end)
+local tab,page="Dashboard",1
+local tabs={}
+for i,name in ipairs({"Dashboard","History","Zones","Prices"}) do
+    tabs[name]=button(name,18+(i-1)*132,44,126,function() tab=name page=1 G.draw() end)
+end
+local status=label(20,78,526,"GameFontNormal")
+local details=label(20,101,526)
+local note=label(20,124,526)
+local function columns(y,font)
+    local cells={}
+    for i,x in ipairs({20,249,340,474}) do cells[i]=label(x,y,({224,88,130,70})[i],font) end
+    return function(row)
+        for i,l in ipairs(cells) do l:SetText(row and tostring(row[i]) or "") end
+    end
+end
+local header=columns(154,"GameFontNormal")
+local lines={}
+for i=1,9 do
+    local y=180+(i-1)*25
+    local hit=CreateFrame("Button",nil,f)
+    hit:SetPoint("TOPLEFT",16,-y)
+    hit:SetSize(528,23)
+    hit:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight")
+    hit:SetScript("OnClick",function()
+        if hit.item then tab="Prices" page=1 G.draw() G.select(hit.item) end
+    end)
+    lines[i]={set=columns(y),hit=hit}
+end
+local prev=button("<",19,410,40,function() page=page-1 G.draw() end)
+local counter=label(72,413,86)
+local nextPage=button(">",155,410,40,function() page=page+1 G.draw() end)
+local start=button("Start",20,451,160,function() G.start() G.draw() end)
+local pause=button("Pause",200,451,160,function() G.pause() G.draw() end)
+local stop=button("End & save",380,451,160,function() G.finish() tab="History" page=1 G.draw() end)
+G.editor(f,button)
+local function enable(w,on) if on then w:Enable() else w:Disable() end end
+function G.draw()
+    G.tick()
+    local s=G.current
+    local running=s and s.last
+    for name,w in pairs(tabs) do enable(w,name~=tab) end
+    enable(start,not s)
+    enable(pause,s)
+    enable(stop,s)
+    pause:SetText(s and not running and "Resume" or "Pause")
+    G.editing(tab=="Prices")
+    details:SetText("")
+    note:SetText("")
+    local rows={}
+    if tab=="Dashboard" then
+        status:SetText((running and "Recording" or s and "Paused" or "Ready").."   •   "..G.zone().."   •   "..G.duration(s and s.seconds or 0))
+        header({"Item","Qty","Value","ID"})
+        if s then
+            local value,missing=G.value(s)
+            details:SetText("Estimated  "..G.money(value).."      Per hour  "..G.rate(value,s.seconds))
+            note:SetText("Coins  "..G.money(s.coins).."     Unpriced units  "..missing.."     Click an item to price it.")
+            for id,n in pairs(s.items) do
+                local p=G.db.prices[id]
+                rows[#rows+1]={G.db.names[id],n,p and G.money(p*n) or "Unpriced",id,id=id}
+            end
+            table.sort(rows,function(a,b) return a[1]<b[1] end)
+        else details:SetText("Start a session to track your loot. Closing this window keeps it running.") end
+    elseif tab=="Prices" then
+        status:SetText("Select an item or enter its ID. 100 copper = 1 silver.")
+        details:SetText("  Item ID                                Copper per unit")
+        header({"Item","ID","Unit price",""})
+        rows=G.catalog()
+    else
+        local zones=tab=="Zones"
+        rows=G.archive(zones)
+        status:SetText(zones and "Zone rankings  •  All characters" or "Completed sessions  •  Newest first")
+        details:SetText("Unpriced units are excluded from saved values.")
+        header({zones and "Zone" or "Date / Character","Time",zones and "Per hour" or "Total","Unpriced"})
+    end
+    local pages=math.max(1,math.ceil(#rows/9))
+    page=math.max(1,math.min(page,pages))
+    counter:SetText(page.." / "..pages)
+    enable(prev,page>1)
+    enable(nextPage,page<pages)
+    for i,line in ipairs(lines) do
+        local row=rows[(page-1)*9+i]
+        line.set(row or (i==1 and {"No entries yet","","",""}))
+        line.hit.item=row and row.id
+        enable(line.hit,line.hit.item)
+    end
+end
+local elapsed=0
+f:SetScript("OnUpdate",function(_,dt)
+    elapsed=elapsed+dt
+    if elapsed>=.5 then elapsed=0 if tab=="Dashboard" then G.draw() end end
+end)

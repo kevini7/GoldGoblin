@@ -1,19 +1,22 @@
-# Gold Goblin
+# Gold Goblin 1.0.0 beta 1
 
-A farming and economy assistant for WoW Forever. Planning stage. No installable build yet.
+WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. This beta uses manual prices only.
 
-## Client compatibility
+## Install and try it
 
-Record both chat results verbatim and confirm the active Interface/AddOns directory on the game machine before implementation. Keep personal paths out of Git.
+1. Exit WoW. Extract the ZIP directly into the active `_forever_\Interface\AddOns` directory. Check that `AddOns\GoldGoblin\GoldGoblin.toc` exists without an extra nested folder.
+2. Enable Gold Goblin on the character selection screen. Enter the world and type `/gg` or `/goldgoblin`. Drag the panel to move it. Closing it leaves recording active.
+3. Press Start and loot an item. Click its row to enter a unit price in copper. For example, 9s 50c is 950. Save price and return to Dashboard. You can also enter a numeric item ID directly under Prices.
+4. Pause for breaks. Resume before gathering. End & save stores a snapshot. Normal logout or UI reload also ends an active run. A crash may lose unsaved changes.
+5. Check History and Zones on another character on the same account. History shows the saved total per run. Zones pools active time and value across completed runs.
 
-    /run print(GetBuildInfo())
-    /run print(type(C_AuctionHouse), type(QueryAuctionItems))
+## Beta limits
 
-Use the build's interface number for GoldGoblin.toc. If absent, inspect the Interface field in a working Forever addon. API presence alone cannot establish whether scanning works. Manual prices must work with both auction APIs unavailable.
+Only recognized personal loot and pushed item chat formats with item links, and supported loot coin messages, count. Some rewards may also generate these messages. Custom formats, currencies, suppressed messages and some localized money formats may be missed. Check actual stacks and coins against chat on your first run. If they differ, record the exact chat line and expected count. Prices and history are shared across realms on the same account. No automatic auction scanning.
 
-## Proposed release scope
+## Development
 
-1.0 covers personal item and coin loot, a pauseable dashboard, manual account-wide unit prices, and live estimated gold per hour. Save character, realm, active time, item counts, and coin by zone from day one so early runs can inform comparisons. 1.1 exposes account history and zone rankings. Future milestones include auction scans, gathering nodes, crafting, greenhouse and camp returns, and personalized recommendations.
+Run `lua tests/smoke.lua` or `texlua tests/smoke.lua` from the source directory. The test mocks the WoW API. In-game testing is pending.
 
 ## Design
 
