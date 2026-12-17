@@ -135,7 +135,7 @@ function G.auctionEvent(event,arg)
     elseif event=="AUCTION_HOUSE_SHOW" then
         if opened then return end
         opened=true
-        G.scanNow()
+        if G.db.autoScan==false then update("Auto scan off. Select Scan AH to refresh.") else G.scanNow() end
     elseif event=="REPLICATE_ITEM_LIST_UPDATE" and full(a) then
         -- Notifications may continue after completion. Consume one usable
         -- response per request. Explicit cache reads have their own entry point.

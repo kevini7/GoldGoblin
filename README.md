@@ -1,6 +1,6 @@
-# Gold Goblin 1.3.0 beta 1
+# Gold Goblin 1.3.0 beta 2
 
-WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. Full scanning depends on client support. Open the AH and wait for the scan, or search for your materials. Each AH visit requests one scan. Use Scan AH or `/gg scan` again as soon as it finishes. Forever may limit requests. Unanswered requests expire after 45 seconds without automatic retries. Use `/gg cached` to read older listings explicitly. Quotes expire after 24 hours and are scoped to the realm. Prices includes named items from full scans. Use `/gg ah` for progress and fresh quote count. Use AH removes a manual override. Automatic prices use the lowest observed buyout per unit or the browse minimum. Item variants share an ID. These are estimates, not guaranteed sales.
+WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. Full scanning depends on client support. Open the AH and wait for the scan, or search for your materials. By default each AH visit requests one scan. Use Scan AH or `/gg scan` again as soon as it finishes. Forever may limit requests. Unanswered requests expire after 45 seconds without automatic retries. Use `/gg cached` to read older listings explicitly. Quotes expire after 24 hours and are scoped to the realm. Prices includes named items from full scans. Use `/gg ah` for progress and fresh quote count. Use AH removes a manual override. Automatic prices use the lowest observed buyout per unit or the browse minimum. Item variants share an ID. These are estimates, not guaranteed sales.
 
 ## Install and try it
 
@@ -11,6 +11,8 @@ WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHo
 5. Check History and Zones on another character on the same account. History shows the saved total per run. Zones pools active time and value across completed runs.
 
 ## Farming controls
+
+Click the minimap coin and choose Settings. Toggle automatic scans, request a scan, read cached listings, print diagnostics, apply the estimated AH fee, or open and reposition the mini tracker. Auto scan and fee preferences are account-wide. The toggle affects future AH visits. Slash commands remain optional.
 
 - Click Mini or type `/gg mini` for a draggable tracker. Open restores the full window. Drag the minimap coin around the rim. Left-click toggles the full window and right-click opens Mini.
 - Dashboard sorts by stack value. AH means estimated proceeds after a configurable fee (5% by default). Use `/gg cut 0` for gross or `/gg cut 5` to restore 5%. Enter an integer from 0 to 100. This account-wide setting affects live and future estimates only. Actual Forever fees are unverified. Deposits and unsold inventory are excluded.

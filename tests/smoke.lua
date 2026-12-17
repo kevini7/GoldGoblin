@@ -13,7 +13,7 @@ local events
 local function noop() end
 local buttons,inputs={},{}
 function CreateFrame(kind)
-    local w={CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
+    local w={GetFrameLevel=function() return 2 end,CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
     if kind=="EditBox" then inputs[#inputs+1]=w end
     function w:SetText(t)
         self.text=t
@@ -259,3 +259,31 @@ G.mapButton()
 G.map:OnClick("RightButton")
 G.map:OnClick("LeftButton")
 print("Smart pricing, snapshots, UI controls, search, coins and tracker passed")
+buttons.Settings:OnClick()
+local fee=inputs[6]
+fee:SetText("101")
+buttons["Apply fee"]:OnClick()
+assert(G.db.cut==5)
+fee:SetText("0")
+buttons["Apply fee"]:OnClick()
+assert(G.db.cut==0)
+buttons["Restore 5%"]:OnClick()
+assert(G.db.cut==5)
+buttons["Auto scan: On"]:OnClick()
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+local calls=0
+a.ReplicateItems=function() calls=calls+1 end
+events:OnEvent("AUCTION_HOUSE_SHOW")
+assert(calls==0)
+buttons["Scan AH now"]:OnClick()
+assert(calls==1)
+events:OnEvent("AUCTION_HOUSE_CLOSED")
+buttons["Auto scan: Off"]:OnClick()
+events:OnEvent("AUCTION_HOUSE_SHOW")
+assert(calls==2)
+buttons["Diagnostics in chat"]:OnClick()
+G.db.miniPos={42,75}
+buttons["Reset tracker position"]:OnClick()
+assert(not G.db.miniPos)
+buttons.Dashboard:OnClick()
+print("Settings checks passed")

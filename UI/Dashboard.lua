@@ -44,8 +44,8 @@ local tab,page="Dashboard",1
 local summary
 function G.firstPage() page=1 G.draw() end
 local tabs={}
-for i,name in ipairs({"Dashboard","History","Zones","Prices"}) do
-    tabs[name]=button(name,18+(i-1)*132,44,126,function() summary=nil tab=name page=1 G.draw() end)
+for i,name in ipairs({"Dashboard","History","Zones","Prices","Settings"}) do
+    tabs[name]=button(name,18+(i-1)*105,44,101,function() summary=nil tab=name page=1 G.draw() end)
 end
 local status=label(20,78,526,"GameFontNormal")
 local details=label(20,101,526)
@@ -88,6 +88,7 @@ for i,spec in ipairs({{27,"Item ID"},{132,"Gold"},{225,"Silver"},{293,"Copper"}}
     fields[i]:SetText(spec[2]..(i>1 and " "..G.coin(spec[2]) or ""))
 end
 G.editor(f,button)
+local settings=G.createSettings(f)
 G.scanButton=button("Scan AH",260,10,150,G.scanNow)
 local function enable(w,on) if on then w:Enable() else w:Disable() end end
 local retries=0
@@ -106,6 +107,12 @@ function G.draw()
     for _,l in ipairs(fields) do if tab=="Prices" then l:Show() else l:Hide() end end
     searchLabel:SetText(tab=="Prices" and "Search" or "")
     if tab=="Prices" then G.scanButton:SetText(G.scanLabel()) G.scanButton:Show() else G.scanButton:Hide() end
+    if tab=="Settings" then
+        settings:Show()
+        G.refreshSettings()
+        return
+    end
+    settings:Hide()
     details:SetText("")
     note:SetText("")
     local rows={}
@@ -165,6 +172,7 @@ f:SetScript("OnUpdate",function(_,dt)
     if elapsed<.5 then return end
     elapsed=0
     if tab=="Dashboard" then G.draw()
+    elseif tab=="Settings" then G.refreshSettings()
     elseif tab=="Prices" and retries<30 then
         retries=retries+1
         for _,line in ipairs(lines) do
