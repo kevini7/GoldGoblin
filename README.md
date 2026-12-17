@@ -1,4 +1,4 @@
-# Gold Goblin 1.2.0 beta 6
+# Gold Goblin 1.3.0 beta 1
 
 WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. Full scanning depends on client support. Open the AH and wait for the scan, or search for your materials. Each AH visit requests one scan. Use Scan AH or `/gg scan` again as soon as it finishes. Forever may limit requests. Unanswered requests expire after 45 seconds without automatic retries. Use `/gg cached` to read older listings explicitly. Quotes expire after 24 hours and are scoped to the realm. Prices includes named items from full scans. Use `/gg ah` for progress and fresh quote count. Use AH removes a manual override. Automatic prices use the lowest observed buyout per unit or the browse minimum. Item variants share an ID. These are estimates, not guaranteed sales.
 
@@ -6,13 +6,20 @@ WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHo
 
 1. Exit WoW. Extract the ZIP directly into the active `_forever_\Interface\AddOns` directory. Check that `AddOns\GoldGoblin\GoldGoblin.toc` exists without an extra nested folder.
 2. Enable Gold Goblin on the character selection screen. Enter the world and type `/gg` or `/goldgoblin`. Drag the panel to move it. Closing it leaves recording active.
-3. Press Start and loot an item. Click its row to enter a unit price in copper. For example, 9s 50c is 950. Save price and return to Dashboard. You can also enter a numeric item ID directly under Prices.
+3. Press Start and loot an item. Click its row to edit the gold, silver and copper fields. Blank denominations count as zero. Save price and return to Dashboard. You can also enter a numeric item ID directly under Prices.
 4. Pause for breaks. Resume before gathering. End & save stores a snapshot. Normal logout or UI reload also ends an active run. A crash may lose unsaved changes.
 5. Check History and Zones on another character on the same account. History shows the saved total per run. Zones pools active time and value across completed runs.
 
+## Farming controls
+
+- Click Mini or type `/gg mini` for a draggable tracker. Open restores the full window. Drag the minimap coin around the rim. Left-click toggles the full window and right-click opens Mini.
+- Dashboard sorts by stack value. AH means estimated proceeds after a configurable fee (5% by default). Use `/gg cut 0` for gross or `/gg cut 5` to restore 5%. Enter an integer from 0 to 100. This account-wide setting affects live and future estimates only. Actual Forever fees are unverified. Deposits and unsold inventory are excluded.
+- The higher of estimated AH proceeds and the NPC sell price wins. Vendor also fills missing and expired quotes when the client supplies a positive sell price. Manual prices override both and are taken as final. Prices displays gross AH quotes or overrides. Search by known name or ID. Items without cached data may initially display only an ID.
+- End & save opens the summary. Click any History session to reopen it. Older sessions keep their totals and quantities but lack individual saved valuations. Zones combines both older and newer sessions, which may use different valuation rules.
+
 ## Beta limits
 
-Only recognized personal loot and pushed item chat formats with item links, and supported loot coin messages, count. Some rewards may also generate these messages. Custom formats, currencies, suppressed messages and some localized money formats may be missed. Check actual stacks and coins against chat on your first run. If they differ, record the exact chat line and expected count. Prices and history are shared across realms on the same account. Manual prices take priority.
+Only recognized personal loot and pushed item chat formats with item links, and supported loot coin messages, count. Some rewards may also generate these messages. Custom formats, currencies, suppressed messages and some localized money formats may be missed. Check actual stacks and coins against chat on your first run. If they differ, record the exact chat line and expected count. Manual prices and history are shared across realms on the same account. Manual prices take priority.
 
 ## Development
 
@@ -22,7 +29,7 @@ Run `lua tests/smoke.lua` or `texlua tests/smoke.lua` from the source directory.
 
 Core initializes the addon. Database owns versioned account-wide SavedVariables. Events isolates client-specific event signatures and localized loot messages. Modules separate loot recognition, session timing, pricing and zone aggregation. Dashboard, History and Prices read those modules.
 
-Store money as integer copper and identify items by ID. Estimated gross value equals looted coins plus quantities times manual unit prices. Flag missing prices and exclude them from the subtotal. Show no rate at zero active seconds. Freeze valuations when a session ends. Compare zones by dividing total value by total active hours across visits. Display sample time and missing prices beside each result. Fees, expenses and actual sales are outside this estimate.
+Store money as integer copper and identify items by ID. Estimated earnings equal looted coins plus quantities times the chosen unit values. Flag missing prices and exclude them from the subtotal. Show no rate at zero active seconds. Freeze valuations when a session ends. Compare zones by dividing total value by total active hours across visits. Display sample time and missing prices beside each result. Fees, expenses and actual sales are outside this estimate.
 
 ## Acceptance checks
 

@@ -23,7 +23,7 @@ end
 function G.start()
     if G.current then return end
     local s=bucket()
-    s.character=UnitName("player").." - "..GetRealmName()
+    s.character=UnitName("player").." - "..G.realm
     s.started=time()
     s.zones={}
     G.current=s
@@ -39,8 +39,11 @@ function G.finish()
     if not s then return end
     G.tick()
     s.last=nil
-    s.value,s.missing=G.value(s)
-    for _,b in pairs(s.zones) do b.value,b.missing=G.value(b) end
+    s.quotes=G.snapshot(s)
+    s.cut=G.db.cut or 5
+    s.value,s.missing=G.value(s,s.quotes)
+    for _,b in pairs(s.zones) do b.value,b.missing=G.value(b,s.quotes) end
     table.insert(G.db.history,s)
     G.current=nil
+    return s
 end

@@ -1,8 +1,12 @@
 GoldGoblin = {}
 local G = GoldGoblin
+function G.coin(metal)
+    return "|TInterface\\MoneyFrame\\UI-"..metal.."Icon:13:13:0:0|t"
+end
+local fmt="%d"..G.coin("Gold").." %02d"..G.coin("Silver").." %02d"..G.coin("Copper")
 function G.money(c)
-    c = math.floor(c + .5)
-    return string.format("%dg %02ds %02dc", math.floor(c/10000), math.floor(c/100)%100, c%100)
+    c=math.floor(c+.5)
+    return string.format(fmt,math.floor(c/10000),math.floor(c/100)%100,c%100)
 end
 function G.duration(t)
     return string.format("%02d:%02d:%02d", math.floor(t/3600), math.floor(t/60)%60, math.floor(t%60))

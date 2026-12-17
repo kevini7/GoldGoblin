@@ -38,11 +38,14 @@ local function button(title,x,y,w,fn)
     return b
 end
 label(20,14,245,"GameFontNormalLarge"):SetText("GOLD GOBLIN")
+button("Mini",425,10,78,function() G.showMini() end)
 button("X",510,10,32,function() f:Hide() end)
 local tab,page="Dashboard",1
+local summary
+function G.firstPage() page=1 G.draw() end
 local tabs={}
 for i,name in ipairs({"Dashboard","History","Zones","Prices"}) do
-    tabs[name]=button(name,18+(i-1)*132,44,126,function() tab=name page=1 G.draw() end)
+    tabs[name]=button(name,18+(i-1)*132,44,126,function() summary=nil tab=name page=1 G.draw() end)
 end
 local status=label(20,78,526,"GameFontNormal")
 local details=label(20,101,526)
@@ -63,18 +66,29 @@ for i=1,9 do
     hit:SetSize(528,23)
     hit:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight")
     hit:SetScript("OnClick",function()
-        if hit.item then tab="Prices" page=1 G.draw() G.select(hit.item) end
+        if hit.session then summary=hit.session page=1 G.draw()
+        elseif hit.item then
+            if tab~="Prices" then tab="Prices" page=1 G.draw() end
+            G.select(hit.item)
+        end
     end)
     lines[i]={set=columns(y),hit=hit}
 end
 local prev=button("<",19,410,40,function() page=page-1 G.draw() end)
 local counter=label(72,413,86)
 local nextPage=button(">",155,410,40,function() page=page+1 G.draw() end)
-local start=button("Start",20,451,160,function() G.start() G.draw() end)
+local start=button("Start",20,451,160,function() G.start() summary=nil tab="Dashboard" page=1 G.draw() end)
 local pause=button("Pause",200,451,160,function() G.pause() G.draw() end)
-local stop=button("End & save",380,451,160,function() G.finish() tab="History" page=1 G.draw() end)
+local stop=button("End & save",380,451,160,function() summary=G.finish() tab="History" page=1 G.draw() end)
+local back=button("Back to history",355,410,185,function() summary=nil page=1 G.draw() end)
+local searchLabel=label(207,412,68,"GameFontNormal")
+local fields={}
+for i,spec in ipairs({{27,"Item ID"},{132,"Gold"},{225,"Silver"},{293,"Copper"}}) do
+    fields[i]=label(spec[1],100,72)
+    fields[i]:SetText(spec[2]..(i>1 and " "..G.coin(spec[2]) or ""))
+end
 G.editor(f,button)
-G.scanButton=button("Scan AH",370,410,166,G.scanNow)
+G.scanButton=button("Scan AH",260,10,150,G.scanNow)
 local function enable(w,on) if on then w:Enable() else w:Disable() end end
 local retries=0
 function G.draw()
@@ -88,33 +102,39 @@ function G.draw()
     enable(stop,s)
     pause:SetText(s and not running and "Resume" or "Pause")
     G.editing(tab=="Prices")
+    if summary then back:Show() else back:Hide() end
+    for _,l in ipairs(fields) do if tab=="Prices" then l:Show() else l:Hide() end end
+    searchLabel:SetText(tab=="Prices" and "Search" or "")
     if tab=="Prices" then G.scanButton:SetText(G.scanLabel()) G.scanButton:Show() else G.scanButton:Hide() end
     details:SetText("")
     note:SetText("")
     local rows={}
     if tab=="Dashboard" then
         status:SetText((running and "Recording" or s and "Paused" or "Ready").."   •   "..G.zone().."   •   "..G.duration(s and s.seconds or 0))
-        header({"Item","Qty","Value","ID"})
+        header({"Item","Qty","Value","Source"})
         if s then
             local value,missing=G.value(s)
             details:SetText("Estimated  "..G.money(value).."      Per hour  "..G.rate(value,s.seconds))
-            note:SetText("Coins  "..G.money(s.coins).."     Unpriced units  "..missing.."     Click an item to price it.")
-            for id,n in pairs(s.items) do
-                local p=G.unit(id)
-                rows[#rows+1]={G.db.names[id],n,p and G.money(p*n) or "Unpriced",id,id=id}
-            end
-            table.sort(rows,function(a,b) return a[1]<b[1] end)
+            note:SetText("Coins  "..G.money(s.coins).."    Unpriced  "..missing.."    AH fee  "..(G.db.cut or 5).."%")
+            rows=G.lootRows(s)
         else details:SetText("Start a session to track your loot. Closing this window keeps it running.") end
     elseif tab=="Prices" then
         status:SetText(G.marketStatus)
-        details:SetText("  Item ID                                Copper per unit")
+
         header({"Item","ID","Unit price","Source"})
-        rows=G.catalog()
+        rows=G.catalog(G.query)
+    elseif summary then
+        local r=summary
+        status:SetText(date("%d %b %H:%M",r.started).."   "..r.character.."   "..G.duration(r.seconds))
+        details:SetText("Total  "..G.money(r.value).."    Per hour  "..G.rate(r.value,r.seconds))
+        note:SetText("Coins  "..G.money(r.coins).."    Unpriced  "..r.missing.."    "..(r.cut and ("AH fee  "..r.cut.."%") or "Legacy session"))
+        header({"Saved loot","Qty","Value","Source"})
+        rows=G.lootRows(r,true)
     else
         local zones=tab=="Zones"
         rows=G.archive(zones)
         status:SetText(zones and "Zone rankings  •  All characters" or "Completed sessions  •  Newest first")
-        details:SetText("Unpriced units are excluded from saved values.")
+        details:SetText(zones and "Unpriced units are excluded from saved values." or "Click a session to see its saved loot and earnings.")
         header({zones and "Zone" or "Date / Character","Time",zones and "Per hour" or "Total","Unpriced"})
     end
     local pages=math.max(1,math.ceil(#rows/9))
@@ -127,11 +147,16 @@ function G.draw()
         line.pending=nil
         if tab=="Prices" and row then
             local name=G.resolveName(row.id)
-            if name then row[1]=name else line.pending=row end
+            if not name or not G.info(row.id).icon then line.pending=row end
+            local price,source=G.unit(row.id)
+            row[3]=price and G.money(price) or "Unpriced"
+            row[4]=source
         end
+        if row and row.id then row[1]=G.itemLabel(row.id) end
         line.set(row or (i==1 and {"No entries yet","","",""}))
-        line.hit.item=row and row.id
-        enable(line.hit,line.hit.item)
+        line.hit.session=row and row.session
+        line.hit.item=not summary and row and row.id
+        enable(line.hit,line.hit.item or line.hit.session)
     end
 end
 local elapsed=0
@@ -147,9 +172,9 @@ f:SetScript("OnUpdate",function(_,dt)
             if row then
                 local name=G.resolveName(row.id)
                 if name then
-                    row[1]=name
+                    row[1]=G.itemLabel(row.id)
                     line.set(row)
-                    line.pending=nil
+                    if G.info(row.id).icon then line.pending=nil end
                 end
             end
         end

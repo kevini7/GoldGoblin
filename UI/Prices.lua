@@ -1,52 +1,72 @@
 local G=GoldGoblin
-function G.catalog()
+function G.catalog(query)
     local rows,ids={},{}
+    query=(query or ""):lower()
     for id in pairs(G.market) do ids[id]=true end
     for id in pairs(G.db.names) do ids[id]=true end
     for id in pairs(G.db.prices) do ids[id]=true end
     for id in pairs(ids) do
-        local p,source=G.unit(id)
-        rows[#rows+1]={G.db.names[id] or "Item "..id,id,p and G.money(p) or "Unpriced", source,id=id}
+        local name=G.db.names[id]
+        if not name or name=="" then name="Item "..id end
+        if query=="" or name:lower():find(query,1,true) or tostring(id):find(query,1,true) then
+            rows[#rows+1]={name,id,id=id}
+        end
     end
-    table.sort(rows,function(a,b) return a[1]<b[1] end)
+    table.sort(rows,function(a,b)
+        if a[1]==b[1] then return a.id<b.id end
+        return a[1]<b[1]
+    end)
     return rows
 end
 function G.editor(f,button)
-    local function field(x)
+    local function field(x,y,w,n)
         local e=CreateFrame("EditBox",nil,f,"InputBoxTemplate")
-        e:SetSize(120,26)
-        e:SetPoint("TOPLEFT",x,-118)
+        e:SetSize(w,25)
+        e:SetPoint("TOPLEFT",x,-y)
         e:SetAutoFocus(false)
-        e:SetMaxLetters(10)
+        e:SetMaxLetters(n)
         e:SetScript("OnEscapePressed",function() e:ClearFocus() end)
         return e
     end
-    local id,cost=field(30),field(180)
-    local function save()
-        if G.price(tonumber(id:GetText()),tonumber(cost:GetText())) then
-            id:ClearFocus()
-            cost:ClearFocus()
-            G.draw()
-        else print("Gold Goblin • Enter an item ID and whole copper per item.") end
+    local search=field(280,410,253,60)
+    local id,g,s,c=field(28,119,83,10),field(133,119,63,6),field(226,119,42,2),field(294,119,42,2)
+    local function amount(e)
+        local v=e:GetText()
+        if v=="" then return 0 end
+        return v:match("^%d+$") and tonumber(v)
     end
-    cost:SetScript("OnEnterPressed",save)
-    local submit=button("Save price",330,118,112,save)
-    local auto=button("Use AH",450,118,86,function()
-        local key=tonumber(id:GetText())
-        if key then
-            G.db.prices[key]=nil
-            cost:SetText("")
+    local function save()
+        local gold,silver,copper=amount(g),amount(s),amount(c)
+        if gold and silver and copper and g:GetText()..s:GetText()..c:GetText()~=""
+            and G.price(amount(id),gold*10000+silver*100+copper) then
+            for _,e in ipairs({id,g,s,c}) do e:ClearFocus() end
             G.draw()
-        end
+        else print("Gold Goblin • Enter an item ID and a price in whole coins.") end
+    end
+    for _,e in ipairs({g,s,c}) do e:SetScript("OnEnterPressed",save) end
+    local submit=button("Save",355,119,80,save)
+    local auto=button("Use AH",443,119,94,function()
+        local key=amount(id)
+        if key and key>0 then G.db.prices[key]=nil G.select(key) G.draw() end
     end)
-    function G.select(idNumber)
-        id:SetText(tostring(idNumber))
-        cost:SetText(tostring(G.db.prices[idNumber] or ""))
-        cost:SetFocus()
-        cost:HighlightText()
+    search:SetScript("OnTextChanged",function(self)
+        G.query=self:GetText()
+        G.firstPage()
+    end)
+    function G.select(key)
+        id:SetText(tostring(key))
+        local p=G.unit(key)
+        if p then p=math.floor(p+.5) end
+        g:SetText(p and tostring(math.floor(p/10000)) or "")
+        s:SetText(p and tostring(math.floor(p/100)%100) or "")
+        c:SetText(p and tostring(p%100) or "")
+        g:SetFocus()
+        g:HighlightText()
     end
     function G.editing(on)
-        for _,w in ipairs({id,cost,submit,auto}) do if on then w:Show() else w:Hide() end end
+        for _,w in ipairs({id,g,s,c,search,submit,auto}) do
+            if on then w:Show() else w:Hide() end
+        end
     end
 end
 

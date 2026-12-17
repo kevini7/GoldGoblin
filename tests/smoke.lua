@@ -11,8 +11,15 @@ YOU_LOOT_MONEY="You loot %s"
 GOLD_AMOUNT,SILVER_AMOUNT,COPPER_AMOUNT="%d Gold","%d Silver","%d Copper"
 local events
 local function noop() end
-function CreateFrame()
+local buttons,inputs={},{}
+function CreateFrame(kind)
     local w={CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
+    if kind=="EditBox" then inputs[#inputs+1]=w end
+    function w:SetText(t)
+        self.text=t
+        if kind=="Button" then buttons[t]=self end
+    end
+    function w:GetText() return rawget(self,"text") or "" end
     function w:SetScript(key,fn)
         self[key]=fn
         if key=="OnEvent" then events=self end
@@ -34,7 +41,7 @@ G.loot("Someone receives loot: |Hitem:1|h[Test]|h.")
 G.cash("You loot 10 Copper")
 now=1800
 G.draw()
-assert(G.value(G.current)==15400 and G.rate(15400,G.current.seconds)=="3g 08s 00c")
+assert(G.value(G.current)==15400 and G.rate(15400,G.current.seconds)==G.money(30800))
 G.pause()
 now=2100
 loot(1,"Swiftthistle","")
@@ -209,3 +216,46 @@ a.ReplicateItems=function() return false end
 G.scanNow()
 assert(not G.waiting and G.marketStatus:find("failed"))
 print("Immediate rescan, duplicate protection and rejection passed")
+local herb,clam,empty=900001,900002,900003
+C_Item.GetItemInfo=function(id)
+    local names={[herb]="Test Herb",[clam]="Test Clam"}
+    if names[id] then return names[id],nil,2,nil,nil,nil,nil,nil,nil,12345,id==herb and 96 or 25 end
+end
+ITEM_QUALITY_COLORS={[2]={hex="|cff1eff00"}}
+G.market[herb]={price=100,at=clock,source="Scan"}
+G.start()
+G.current.items={[herb]=2,[clam]=3,[empty]=1}
+G.current.coins=12
+local v,n=G.value(G.current)
+assert(v==279 and n==1 and G.estimate(clam)==25)
+assert(G.lootRows(G.current)[1].id==herb)
+assert(G.itemLabel(herb):find("|cff1eff00Test Herb",1,true))
+assert(#G.catalog("TeSt HeRb")==1 and #G.catalog("900002")==1)
+local cash=G.money(12345)
+for _,metal in ipairs({"Gold","Silver","Copper"}) do assert(cash:find(G.coin(metal),1,true)) end
+SlashCmdList.GOLDGOBLIN("cut 0")
+assert(G.estimate(herb)==100)
+SlashCmdList.GOLDGOBLIN("cut 5")
+G.market[herb].price=200
+assert(G.estimate(herb)==190)
+buttons.Mini:OnClick()
+G.mini:OnUpdate(1)
+buttons.Open:OnClick()
+buttons["End & save"]:OnClick()
+local saved=G.db.history[#G.db.history]
+assert(saved.value==467 and saved.quotes[clam].source=="Vendor")
+buttons["Back to history"]:OnClick()
+buttons.Prices:OnClick()
+inputs[1]:SetText("Test Herb")
+inputs[1]:OnTextChanged()
+G.select(herb)
+for i,t in ipairs({"1","2","3"}) do inputs[i+2]:SetText(t) end
+buttons.Save:OnClick()
+assert(G.estimate(herb)==10203 and G.lootRows(saved,true)[1].total==380)
+buttons["Use AH"]:OnClick()
+assert(G.estimate(herb)==190)
+Minimap={GetFrameLevel=function() return 2 end, GetWidth=function() return 140 end}
+G.mapButton()
+G.map:OnClick("RightButton")
+G.map:OnClick("LeftButton")
+print("Smart pricing, snapshots, UI controls, search, coins and tracker passed")

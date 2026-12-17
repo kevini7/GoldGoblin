@@ -8,7 +8,7 @@ function G.archive(zones)
     else
         for i=#G.db.history,1,-1 do
             local s=G.db.history[i]
-            rows[#rows+1]={date("%m/%d %H:%M",s.started).."  "..s.character,G.duration(s.seconds),G.money(s.value),s.missing}
+            rows[#rows+1]={date("%m/%d %H:%M",s.started).."  "..s.character,G.duration(s.seconds),G.money(s.value),s.missing,session=s}
         end
     end
     return rows
