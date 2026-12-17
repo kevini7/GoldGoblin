@@ -1,0 +1,10 @@
+*.zip
+*.bundle
+*.bak
+*.log
+.env
+.env.*
+WTF/
+SavedVariables/
+.DS_Store
+Thumbs.db
