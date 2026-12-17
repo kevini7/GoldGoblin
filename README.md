@@ -1,6 +1,14 @@
-# Gold Goblin 1.3.0 beta 2
+# Gold Goblin 1.4.0 beta 1
 
 WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. Full scanning depends on client support. Open the AH and wait for the scan, or search for your materials. By default each AH visit requests one scan. Use Scan AH or `/gg scan` again as soon as it finishes. Forever may limit requests. Unanswered requests expire after 45 seconds without automatic retries. Use `/gg cached` to read older listings explicitly. Quotes expire after 24 hours and are scoped to the realm. Prices includes named items from full scans. Use `/gg ah` for progress and fresh quote count. Use AH removes a manual override. Automatic prices use the lowest observed buyout per unit or the browse minimum. Item variants share an ID. These are estimates, not guaranteed sales.
+
+## Price history and item tooltips
+
+Hover over a Dashboard or Prices item, a bag item or an item link. Native tooltip integration depends on Forever supporting a standard tooltip hook. The AH price is gross. The estimate uses the same manual override, auction fee and vendor comparison as the farming dashboard. Supply counts observed units when provided by browse results or a scan.
+
+Live AH results save one closing observation per item per realm per UTC day. Today is excluded from both averages. Each sampled day within the previous 7 or 30 days has equal weight. Gaps are skipped. The percentage compares a current live quote with the prior 7-day average. Old addon data is retained but history begins with new observations. Manual prices and explicit cache reads never count as samples. Cached listings cannot overwrite a current quote.
+
+Best yield compares units per active hour across completed account sessions, counting all recorded time in each zone. The duration is sample time. Hourly earnings cover that item alone at its current estimate. Short visits can distort rankings.
 
 ## Install and try it
 

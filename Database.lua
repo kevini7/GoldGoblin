@@ -11,4 +11,8 @@ function G.load()
     G.realm=realm
     G.db.markets[realm]=G.db.markets[realm] or {}
     G.market=G.db.markets[realm]
+    G.db.daily=G.db.daily or {}
+    G.db.daily[realm]=G.db.daily[realm] or {}
+    G.daily=G.db.daily[realm]
+    G.trimDays(math.floor(time()/86400))
 end

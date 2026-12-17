@@ -62,6 +62,7 @@ local lines={}
 for i=1,9 do
     local y=180+(i-1)*25
     local hit=CreateFrame("Button",nil,f)
+    G.bindTip(hit)
     hit:SetPoint("TOPLEFT",16,-y)
     hit:SetSize(528,23)
     hit:SetHighlightTexture("Interface/QuestFrame/UI-QuestTitleHighlight")

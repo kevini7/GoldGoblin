@@ -6,6 +6,7 @@ events:SetScript("OnEvent",function(self,event,msg)
         if msg~="GoldGoblin" then return end
         G.load()
         G.mapButton()
+        G.installTips()
         self:UnregisterEvent(event)
         for _,e in ipairs({"CHAT_MSG_LOOT","CHAT_MSG_MONEY","ZONE_CHANGED_NEW_AREA","ZONE_CHANGED","PLAYER_LOGOUT"}) do self:RegisterEvent(e) end
         for _,e in ipairs({"AUCTION_HOUSE_CLOSED","AUCTION_HOUSE_SHOW","REPLICATE_ITEM_LIST_UPDATE",

@@ -15,28 +15,35 @@ local function offer(batch,id,price)
     end
 end
 
-local function publish(batch,source)
+local function publish(batch,source,supply)
     local count,stamp=0,time()
+    if source~="Cache" then G.recordPrices(batch,stamp) end
     for id,p in pairs(batch) do
-        G.market[id]={price=p,at=stamp,source=source}
-        count=count+1
+        local old=G.market[id]
+        if source~="Cache" or not old or stamp-old.at>=ttl then
+            G.market[id]={price=p,at=stamp,source=source,supply=supply and supply[id]}
+            count=count+1
+        end
     end
     G.marketStatus=source.." • "..count.." prices read at "..date("%H:%M",stamp)
     if G.frame:IsShown() then G.draw() end
 end
 
 local function browse(a)
-    local batch={}
+    local batch,supply={},{}
     for _,r in ipairs(a.GetBrowseResults() or {}) do
         if r.itemKey then
             local id=r.itemKey.itemID
             offer(batch,id,r.minPrice)
+            if id and type(r.totalQuantity)=="number" then
+                supply[id]=(supply[id] or 0)+r.totalQuantity
+            end
             if id and not G.db.names[id] and GetItemInfo then
                 G.db.names[id]=GetItemInfo(id)
             end
         end
     end
-    if next(batch) then publish(batch,"Browse") end
+    if next(batch) then publish(batch,"Browse",supply) end
 end
 
 local function commodity(a,id)
@@ -79,6 +86,9 @@ local function readChunk(a)
             end
             local prior=scan.batch[id]
             offer(scan.batch,id,buyout/qty)
+            if scan.batch[id] and buyout>0 then
+                scan.supply[id]=(scan.supply[id] or 0)+qty
+            end
             if not prior and scan.batch[id] then
                 scan.count=scan.count+1
                 if type(name)=="string" then G.db.names[id]=name end
@@ -87,10 +97,10 @@ local function readChunk(a)
     end
     scan.index=last+1
     if scan.index>=scan.size then
-        local batch=scan.batch
+        local batch,source,supply=scan.batch,scan.source,scan.supply
         scan=nil
         if next(batch) then
-            publish(batch,"Scan")
+            publish(batch,source,supply)
         else
             G.marketStatus="Scan finished without usable buyouts. Try an AH search."
             if G.frame:IsShown() then G.draw() end
@@ -123,8 +133,8 @@ function G.scanNow()
         print("Gold Goblin • Request failed: "..tostring(result))
     end
 end
-local function beginScan(n)
-    scan={index=0,size=n,batch={},count=0}
+local function beginScan(n,source)
+    scan={source=source or "Scan",supply={},index=0,size=n,batch={},count=0}
     update(progress())
 end
 function G.auctionEvent(event,arg)
@@ -192,7 +202,7 @@ function G.readCached()
     if full(a) then
         local ok,n=pcall(a.GetNumReplicateItems)
         if ok and type(n)=="number" and n>0 then
-            beginScan(n)
+            beginScan(n,"Cache")
             print("Gold Goblin • Reading cached listings. Their age is unknown.")
             return
         end

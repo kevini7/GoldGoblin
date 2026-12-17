@@ -126,7 +126,7 @@ print("Large scan passed")
 a.GetNumReplicateItems=function() return 1 end
 SlashCmdList.GOLDGOBLIN("cached")
 events:OnUpdate()
-assert(G.marketStatus:find("1 prices"))
+assert(G.marketStatus:find("0 prices"))
 local clock=100000
 time=function() return clock end
 GetRealmName=function() return "" end
@@ -287,3 +287,40 @@ buttons["Reset tracker position"]:OnClick()
 assert(not G.db.miniPos)
 buttons.Dashboard:OnClick()
 print("Settings checks passed")
+clock=100*86400
+local key=2589
+for _,d in ipairs({31,30,8,7,1}) do G.recordPrices({[key]=100},clock-d*86400) end
+G.recordPrices({[key]=300},clock-86400)
+a.GetBrowseResults=function() return {{itemKey={itemID=key},minPrice=250,totalQuantity=3305}} end
+events:OnEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+local avg,n=G.average(key,7)
+assert(n==2 and avg==200)
+avg,n=G.average(key,30)
+assert(n==4 and avg==150 and not G.daily[69])
+assert(G.daily[100][key]==250 and G.market[key].supply==3305)
+G.price(key,999)
+local output,hooks={},{}
+GameTooltip={
+    AddLine=noop, AddDoubleLine=function(_,l,r) output[l]=r end,
+    HookScript=function(_,event,fn) hooks[event]=fn end,
+    GetItem=function() return "Linen","|Hitem:2589:0|h" end
+}
+G.installTips()
+hooks.OnTooltipSetItem(GameTooltip)
+assert(output["vs. 7-day avg"]:find("+25.0%",1,true))
+assert(output["Units listed"]=="3305")
+hooks.OnTooltipCleared(GameTooltip)
+local callback
+Enum={TooltipDataType={Item=0}}
+TooltipDataProcessor={AddTooltipPostCall=function(_,fn) callback=fn end}
+G.installTips()
+output={}
+callback(GameTooltip,{id=key})
+assert(output["30-day avg (4 sampled)"]==G.money(150))
+assert(G.bestZone(1)=="Wetlands")
+G.load()
+assert(G.average(key,7)==200)
+GetRealmName=function() return "Elsewhere" end
+G.load()
+assert(not G.average(key,7))
+print("History, realm isolation, trends, supply, personal yield and both tooltip hooks passed")
