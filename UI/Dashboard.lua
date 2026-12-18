@@ -213,7 +213,7 @@ function G.draw()
         rows=G.catalog(G.query,filters[filterIndex])
     elseif summary then
         local r=summary
-        status:SetText(date("%d %b %H:%M",r.started).."   "..G.characterLabel(r.character).."   "..G.duration(r.seconds)..G.comparison(r))
+        status:SetText(date("%d %b %H:%M",r.started).."   "..G.characterLabel(r.character)..(r.circuit and ("  ["..r.circuit.."]") or "").."   "..G.duration(r.seconds)..G.comparison(r))
         details:SetText("Total  "..G.money(r.value).."    Per hour  "..G.rate(r.value,r.seconds))
         note:SetText("Coins  "..G.money(r.coins).."    Unpriced  "..r.missing.."    "..(r.cut and ("AH fee  "..r.cut.."%") or "Legacy session")..(r.travel and ("  City pause "..G.duration(r.travel)) or ""))
         if confirm then note:SetText("|cffff9955Permanently remove this run from History, Zones and personal yields?|r") end

@@ -38,35 +38,55 @@ function G.band(d)
     return 1,.24,.18
 end
 
-function G.startRoute(filter)
+function G.replan(nav)
     local map,x,y=G.position()
+    if map~=nav.map then return end
+    local route,count,earliest=G.route(map,x,y,nav.filter,nav.skip,1)
+    nav.target,nav.retry,nav.alerted=route[1],earliest,nil
+    nav.checked=GetTime()
+    return count>0
+end
+
+function G.startRoute(filter)
+    local map=G.position()
     if not map then return false end
-    local route=G.route(map,x,y,filter)
-    if #route==0 then return false end
-    G.nav={map=map,route=route,index=1,filter=filter}
-    G.record("Navigation",map,filter,#route)
+    local nav={map=map,filter=filter,skip={},stops=0}
+    if not G.replan(nav) then return false end
+    G.nav=nav
+    G.record("Navigation",map,filter)
     return true
 end
 
-function G.advance()
+function G.advance(empty)
     local nav=G.nav
-    if not nav or nav.paused or not nav.route[nav.index] then return end
-    nav.index=nav.index+1
-    nav.alerted=nil
+    if not nav or nav.paused or not nav.target then return end
+    local n=nav.target
+    local map,x,y=G.position()
+    if map~=nav.map then return end
+    if empty then
+        local d=G.offset(map,x,y,n,0)
+        if not d or d>30 then
+            print("Gold Goblin • Move within 30 yards to report empty, or use Skip.")
+            return
+        end
+        n.misses=(n.misses or 0)+1
+        n.emptyUntil=time()+300
+        G.record("Empty",map,n.id or n.kind)
+    else
+        nav.skip[n]=time()+90
+    end
+    nav.stops=nav.stops+1
+    G.replan(nav)
 end
 
 function G.visit(map,node,x,y)
     local nav=G.nav
     if not nav or nav.paused or nav.map~=map then return end
-    local target=nav.route[nav.index]
-    if not target or target.kind~=node.kind then return end
-    local d=G.offset(map,x,y,target,0)
-    if nav.hover then
-        if d and d<=20 and target.id==node.id then
-            G.endHover()
-            G.visit(map,node,x,y)
-        end
-        return
+    local n=nav.target
+    if n and n.kind==node.kind and (n==node or
+        (n.id==node.id and (G.offset(map,x,y,n,0) or math.huge)<15)) then
+        nav.skip[n]=G.readyAt(node)
+        nav.stops=nav.stops+1
     end
-    if target==node or (d and d<15 and target.id==node.id) then G.advance() end
+    G.replan(nav)
 end

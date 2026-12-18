@@ -46,6 +46,7 @@ function G.start()
     local s=bucket()
     s.character=G.characterLabel(UnitName("player").." - "..G.realm)
     s.started=time()
+    s.circuit=G.db.circuit
     s.zones={}
     G.current=s
     G.record("Start")

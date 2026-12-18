@@ -1,28 +1,26 @@
-# Gold Goblin 1.4.0 beta 8
+# Gold Goblin 1.4.0 beta 9
 
-## Shift-hover targeting (experimental)
+## Farming circuits
 
-If a hover fails, release Shift and retry. The chat warning identifies the failed step. The option stays enabled.
+Use Find Herbs for nearby resources. Historical minimap icons default to off. Goblin Vision has separate Map and Minimap toggles. Your saved spots and session history carry over.
 
-In Goblin Vision, turn on Shift-hover herbs. Enable Find Herbs in the game. Center the cursor on a native yellow minimap dot, wait for its English herb name to appear, then hold Shift briefly. Release Shift before selecting another dot. The HUD estimates the location from the cursor, minimap radius and rotation. Edge dots and overlapping tooltips can be inaccurate. Only recognized Classic herb names work.
+Use Circuit to label a run A, B or C. For example, choose A for your northern loop and B for the southern loop. The selection applies to the entire current session and future runs until changed. End and save before switching loops. Labels describe routes you follow yourself. They do not constrain the navigation arrow.
 
-Return cancels the detour. With an active farming session and Auto mark on, gathering the matching herb within 20 yards of the estimate resumes your previous route. Hover estimates stay out of saved spots. Developer Mode logs the matched item ID, map and estimated coordinates.
-
-All coin displays hide leading zero denominations. Zero shows as 0 copper.
+Goblin Vision compares completed runs in the current zone using total estimated value divided by total active hours for each label. It suggests a circuit once two labels have at least ten minutes each. Unpriced items contribute zero. Past prices and different amounts of travel can affect comparisons.
 
 ## Navigation
 
-In Goblin Vision, cycle Show to choose herbs, ore or both. Pins toggles saved spots on the zone map and minimap. Choose Navigate to lock in up to five stops and close the main window. The arrow follows character facing, independent of camera rotation. Distance is horizontal and ignores terrain. The arrow disappears within one yard. Green means under 15 yards, yellow under 50, orange under 100 and red at least 100.
+Choose Show to filter herbs or ore, then Navigate. The five numbered spots preview a continuous route. The next target is recalculated after each gather, Skip or Empty. The ranking balances straight-line distance, estimated unit price, observed quantity and successful visits relative to reported misses. Unpriced and manual spots remain eligible.
 
-Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Settings and position persist. Pause affects navigation only. Skip advances past an empty location. X closes navigation without ending the farming session. Start a farming session and keep Auto mark enabled for automatic advancement after a matching gather. Choose New route after the final stop to plan again from your current position.
+Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and excludes the spot for five minutes. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the shortest observed repeat interval, bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
 
-The HUD uses saved locations even when a resource is absent. Check that your arrow turns left as you turn right, the distance falls when walking toward a stop, and pins line up at different minimap zoom levels. Minimap scale uses approximate zoom radii when the client lacks a view radius API. Map pins require compatible map frames.
+The arrow follows character facing and ignores terrain. Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Pause affects navigation only. X closes navigation without ending the farming session. Start a session and keep Auto mark enabled for automatic progression.
 
 ## Goblin Vision
 
 Open Goblin Vision next to Mini on the Dashboard. Start a session to automatically save nearby player positions when a recognized gathering cast is followed within eight seconds by matching Classic herb or ore loot. Auto mark can be switched off. Use Mark Herb or Mark Ore at your feet for custom resources or missed casts. Manual marking also works outside sessions. Locations persist across characters independently of session history and diagnostics.
 
-The north-up grid represents your current zone map. Cyan marks you, green marks herbs and amber marks ore. Larger dots indicate more visits. Cycle Show to filter. Numbers suggest up to five nearby stops by straight-line map distance, ignoring obstacles. Timers use the shortest observed return between one minute and one hour. Zero means that interval elapsed. The addon cannot verify respawns, detect live nodes or illuminate 3D objects. Missing position APIs disable mapping only.
+The north-up grid represents your current zone map. Cyan marks you, green marks herbs and amber marks ore. Larger dots indicate more visits. Warmer grid cells show more confirmed harvest visits since Beta 9. Faded dots indicate a temporary wait. The addon cannot verify respawns, detect live nodes or illuminate 3D objects. Missing position APIs disable mapping only.
 
 City pause is optional. Entering a recognized English capital during a run stops active time and loot until manual resume or finish. History shows this pause separately. Travel outside capitals still counts. The percentage compares estimated hourly value to the last positive run for the same character label and primary zone.
 

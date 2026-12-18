@@ -62,7 +62,7 @@ end
 function G.miniPins()
     hide(mini)
     local m=Minimap
-    if G.db.pinsOff or not m or not m:IsVisible() then return end
+    if not G.db.miniPins or not m or not m:IsVisible() then return end
     local map,x,y=G.position()
     local nodes=G.db.nodes and G.db.nodes[map]
     if not nodes or not G.mapSize(map) then return end

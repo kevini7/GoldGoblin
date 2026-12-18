@@ -47,11 +47,13 @@ local function button(x,y,w,name,fn)
     return b
 end
 button(179,4,22,"X",function() G.nav=nil hud:Hide() end)
-local skip=button(7,151,93,"Skip",function()
-    if G.nav.hover then G.endHover() return end
-    if G.nav.route[G.nav.index] then G.advance() else G.startRoute(G.nav.filter) end
+button(6,151,58,"Skip",function() G.advance(false) end)
+button(66,151,62,"Empty",function() G.advance(true) end)
+local pause=button(130,151,69,"Pause",function()
+    local nav=G.nav
+    nav.paused=not nav.paused
+    if not nav.paused then G.replan(nav) end
 end)
-local pause=button(104,151,93,"Pause",function() G.nav.paused=not G.nav.paused end)
 button(7,180,55,"Size",function()
     local s=G.db.hudScale or 1
     G.db.hudScale=s>=1.4 and .8 or s+.2
@@ -88,22 +90,23 @@ local function update()
     if not nav then hud:Hide() return end
     for _,l in ipairs(lines) do l:Hide() end
     glow:Hide()
-    local n=nav.route[nav.index]
-    skip:SetText(nav.hover and "Return" or n and "Skip" or "New route")
     pause:SetText(nav.paused and "Resume" or "Pause")
     sound:SetText(G.db.navSound and "Sound on" or "Sound off")
     range:SetTextColor(1,.82,.3)
+    local map,x,y=G.position()
+    if not nav.paused and map==nav.map and not nav.target and GetTime()-nav.checked>=1 then
+        G.replan(nav)
+    end
+    local n=nav.target
+    title:SetText(n and (n.id and G.itemLabel(n.id) or n.kind) or "Waiting for spots")
+    detail:SetText(n and string.format("Stop %d   %.2f, %.2f",nav.stops+1,n.x*100,n.y*100)
+        or "Estimated revisit")
+    if nav.paused then range:SetText("Paused") return end
+    if map~=nav.map then range:SetText(map and "Outside zone" or "No position") return end
     if not n then
-        title:SetText("Route complete")
-        detail:SetText("Choose New route to restart")
-        range:SetText(#nav.route.." stops")
+        range:SetText(G.duration(math.max(0,(nav.retry or time())-time())))
         return
     end
-    title:SetText(n.name or n.id and G.itemLabel(n.id) or n.kind)
-    detail:SetText(nav.hover and string.format("Hover ~ %.2f, %.2f",n.x*100,n.y*100) or string.format("%d/%d    %.2f, %.2f",nav.index,#nav.route,n.x*100,n.y*100))
-    if nav.paused then range:SetText("Paused") return end
-    local map,x,y=G.position()
-    if map~=nav.map then range:SetText(map and "Outside zone" or "No position") return end
     local facing=GetPlayerFacing and GetPlayerFacing()
     local d,right,up=G.offset(map,x,y,n,facing or 0)
     if not d then range:SetText("No map scale") return end
@@ -133,17 +136,4 @@ function G.navigate(filter)
     hud:Show()
     update()
     G.frame:Hide()
-end
-
-function G.showHover(map,target)
-    local previous=G.nav
-    if previous and previous.hover then previous=previous.previous end
-    G.nav={map=map,route={target},index=1,hover=true,previous=previous}
-    style()
-    hud:Show()
-    update()
-end
-function G.endHover()
-    G.nav=G.nav.previous
-    update()
 end

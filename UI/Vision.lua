@@ -36,15 +36,15 @@ function G.createVision(parent)
         rect(20+i*30.4,84,1,260,.1,.2,.17)
         rect(20,84+i*26,304,1,.1,.2,.17)
     end
-    label(341,82,195,"GameFontNormal"):SetText("Suggested route")
+    local heading=label(341,82,195,"GameFontNormal")
     local rows,pins,numbers={},{},{}
     for i=1,5 do
         rows[i]=label(341,108+(i-1)*48,205)
         numbers[i]=label(0,0,15,"GameFontNormal")
         numbers[i]:SetText(tostring(i))
     end
-    label(20,359,530):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    Larger dots show more visits. North is up.")
-    label(20,379,530):SetText("Past gathers only. Revisit times are estimates from your shortest return.")
+    label(20,359,530):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    Warm cells show frequent gathers. Dim dots are resting.")
+    local advice=label(20,379,530)
     local filter="All"
     local refresh
     button(206,9,115,"Navigate",function() G.navigate(filter) end)
@@ -59,7 +59,19 @@ function G.createVision(parent)
     end
     local track=button(365,407,175,"",function() G.db.visionOff=not G.db.visionOff refresh() end)
     local city=button(18,449,210,"",function() G.db.cityPause=not G.db.cityPause refresh() end)
-    local hover=button(240,449,300,"",function() G.db.hoverHerbs=not G.db.hoverHerbs refresh() end)
+    local mini=button(240,449,148,"",function() G.db.miniPins=not G.db.miniPins refresh() end)
+    local circuit=button(394,449,146,"",function()
+        local nextLabel={A="B",B="C",C=false}
+        local key=G.db.circuit or "Off"
+        G.db.circuit=key=="Off" and "A" or nextLabel[key]
+        if G.current then G.current.circuit=G.db.circuit end
+        refresh()
+    end)
+    local heat={}
+    for i=0,99 do
+        heat[i]=rect(21+i%10*30.4,85+math.floor(i/10)*26,29,25,1,.49,.07)
+        heat[i]:Hide()
+    end
     local player=rect(0,0,8,8,.4,.86,1)
     player:SetDrawLayer("ARTWORK",5)
     local function place(t,x,y)
@@ -68,8 +80,12 @@ function G.createVision(parent)
         t:Show()
     end
     refresh=function()
-        hover:SetText(G.db.hoverHerbs and "Shift-hover herbs: On" or "Shift-hover herbs: Off")
-        markers:SetText(G.db.pinsOff and "Pins: Off" or "Pins: On")
+        mini:SetText(G.db.miniPins and "Minimap: On" or "Minimap: Off")
+        circuit:SetText("Circuit: "..(G.db.circuit or "Off"))
+        heading:SetText("Route preview")
+        advice:SetText("Past gathers only. Choose a circuit label to compare hourly returns.")
+        for _,cell in pairs(heat) do cell:Hide() end
+        markers:SetText(G.db.pinsOff and "Map: Off" or "Map: On")
         cycle:SetText("Show "..filter)
         track:SetText(G.db.visionOff and "Auto mark: Off" or "Auto mark: On")
         city:SetText(G.db.cityPause and "City pause: On" or "City pause: Off")
@@ -80,28 +96,51 @@ function G.createVision(parent)
         for _,r in ipairs(rows) do r:SetText("") end
         if not map then status:SetText("Player coordinates unavailable here.") return end
         place(player,x,y)
-        local route,count=G.route(map,x,y,filter)
+        local nav=G.nav
+        local skip=nav and nav.map==map and nav.skip or nil
+        local route,count,retry=G.route(map,x,y,filter,skip)
+        local totals,best=G.circuitStats(G.zone())
+        local rates={}
+        for _,key in ipairs({"A","B","C"}) do
+            local t=totals[key]
+            if t then rates[#rates+1]=key.." "..G.rate(t.value,t.seconds) end
+        end
+        if #rates>0 then
+            advice:SetText("Per hour   "..table.concat(rates,"   ")..(best and ("   Try "..best) or ""))
+        end
+        local cells,peak={},1
         status:SetText(string.format("%s   %.1f, %.1f   •   %d saved spots",G.zone(),100*x,100*y,count))
         local k=0
         for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
             if filter=="All" or filter==n.kind then
+                local index=math.min(9,math.floor(n.x*10))+10*math.min(9,math.floor(n.y*10))
+                cells[index]=(cells[index] or 0)+(n.hits or 0)
+                peak=math.max(peak,cells[index])
                 k=k+1
                 local t=pins[k] or p:CreateTexture(nil,"ARTWORK")
                 pins[k]=t
                 local size=4+math.min(8,n.count)
                 t:SetSize(size,size)
                 if n.kind=="Herb" then t:SetColorTexture(.44,1,.59,1) else t:SetColorTexture(1,.74,.32,1) end
+                t:SetAlpha(G.readyAt(n)>time() and .3 or 1)
                 place(t,n.x,n.y)
             end
         end
+        for index,hits in pairs(cells) do
+            if hits>0 then
+                heat[index]:SetAlpha(.09+.48*hits/peak)
+                heat[index]:Show()
+            end
+        end
+        if #route==0 and retry then rows[1]:SetText("Next estimate in "..G.duration(math.max(0,retry-time()))) end
         if count==0 then rows[1]:SetText("Start a session and gather, or mark your position below.") end
         for i,n in ipairs(route) do
             numbers[i]:ClearAllPoints()
             numbers[i]:SetPoint("LEFT",p,"TOPLEFT",25+n.x*304,-84-n.y*260)
             numbers[i]:Show()
-            local eta=n.interval and math.max(0,n.last+n.interval-time())
+            local price=n.id and G.estimate(n.id)
             rows[i]:SetText(string.format("|cffffcf57%d. %s|r\n%.1f, %.1f   x%d%s",i,G.db.names[n.id] or n.kind,
-                n.x*100,n.y*100,n.count,eta and ("  ~"..math.ceil(eta/60).."m") or ""))
+                n.x*100,n.y*100,n.count,price and ("   "..G.money(price)) or ""))
         end
     end
     local elapsed=0

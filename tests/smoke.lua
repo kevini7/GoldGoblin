@@ -444,10 +444,15 @@ G.mark("Herb")
 assert(nodes[1].count==1)
 nodes[1].last=time()-600
 G.mark("Herb")
-assert(nodes[1].interval>=600 and nodes[1].count==2)
+assert(not nodes[1].repeatTime and nodes[1].count==2)
+nodes[1].harvest=time()-600
+G.mark("Herb",3356,2)
+assert(nodes[1].repeatTime>=600 and G.readyAt(nodes[1])>=time()+599)
 x=.7
 events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2575)
 loot(2770,"Copper Ore","x3")
+assert(#G.route(1437,x,.52,"All")==0)
+for _,n in ipairs(nodes) do n.harvest=time()-1800 end
 assert(#nodes==2 and G.route(1437,x,.52,"All")[1].kind=="Ore")
 assert(#G.route(1437,x,.52,"Herb")==1)
 buttons["Goblin Vision"]:OnClick()
@@ -487,26 +492,34 @@ do
     PlaySound=function() sounds=sounds+1 end
     G.db.navSound=true
     buttons.Navigate:OnClick()
-    assert(G.nav.route[1]==nodes[2] and sounds==1)
+    assert(G.nav.target==nodes[2] and sounds==1)
     G.hud:OnUpdate(.2)
     assert(sounds==1)
     buttons.Pause:OnClick()
     G.visit(1437,nodes[2],x,.52)
-    assert(G.nav.index==1 and G.nav.paused)
+    assert(G.nav.stops==0 and G.nav.paused)
     G.hud:OnUpdate(.2)
     buttons.Resume:OnClick()
     G.visit(1438,nodes[2],x,.52)
-    assert(G.nav.index==1)
+    assert(G.nav.stops==0)
     G.start()
     events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2575)
     loot(2770,"Copper Ore","x2")
-    assert(G.nav.index==2)
+    assert(G.nav.stops==1 and G.nav.target==nodes[1])
     G.finish()
     buttons.Skip:OnClick()
     G.hud:OnUpdate(.2)
-    assert(G.nav.index==3)
-    buttons["New route"]:OnClick()
-    assert(G.nav.index==1)
+    assert(not G.nav.target and G.nav.retry and not nodes[1].misses)
+    G.nav.skip[nodes[1]]=time()-1
+    now=now+2
+    G.hud:OnUpdate(1)
+    assert(G.nav.target==nodes[1])
+    buttons.Empty:OnClick()
+    assert(not nodes[1].misses)
+    x=.35
+    buttons.Empty:OnClick()
+    assert(nodes[1].misses==1 and not G.nav.target)
+    x=.7
     buttons.Size:OnClick()
     buttons.Fade:OnClick()
     assert(G.db.hudScale==1.2 and G.db.hudAlpha==.8)
@@ -531,6 +544,9 @@ do
     Minimap=canvas
     x=.60
     G.miniPins()
+    assert(#pins==2)
+    G.db.miniPins=true
+    G.miniPins()
     assert(#pins==3 and math.abs(pins[3].x-150)<.01)
     GetCVar=function() return "1" end
     GetPlayerFacing=function() return math.pi/2 end
@@ -547,47 +563,36 @@ end
 print("Navigation, compass, route progression, sound and map pins passed")
 
 do
-    local previous=G.nav
-    local shift,rotate,name=true,false,"Innkeeper"
-    function IsShiftKeyDown() return shift end
-    function GetCVar() return rotate and "1" or "0" end
-    function GetCursorPosition() return 60,50 end
-    function Minimap:GetEffectiveScale() return .5 end
-    function Minimap:GetCenter() return 100,100 end
-    function Minimap:IsMouseOver() error("unsupported") end
-    C_Minimap={GetViewRadius=function() error("unsupported") end,IsRotateMinimapIgnored=function() error("unsupported") end}
-    GameTooltip={IsShown=function() return true end,NumLines=function() return 1 end}
-    GameTooltipTextLeft1={GetText=function() return name end}
-    G.pollHover()
-    assert(G.nav==previous)
-    name="|cffffff00Kingsblood|r"
-    G.db.hoverHerbs=true
-    local center=Minimap.GetCenter
-    Minimap.GetCenter=function() error("temporary failure") end
-    G.pollHover()
-    assert(G.db.hoverHerbs and G.nav==previous)
-    Minimap.GetCenter=center
-    shift=false
-    G.pollHover()
-    shift=true
-    G.pollHover()
-    local temp=G.nav
-    assert(temp.hover and temp.route[1].id==3356 and math.abs(temp.route[1].x-.64)<.001)
-    rotate=true
-    G.pollHover()
-    assert(G.nav==temp)
-    shift=false
-    G.pollHover()
-    shift=true
-    G.pollHover()
-    assert(math.abs(G.nav.route[1].y-.44)<.001 and G.nav.previous==previous)
-    G.visit(1437,{kind="Herb",id=2450},.6,.44)
-    assert(G.nav.hover)
-    G.visit(1437,{kind="Herb",id=3356},.6,.44)
-    assert(G.nav==previous and #nodes==2)
-    G.nav=nil
-    G.showHover(1437,temp.route[1])
-    buttons.Return:OnClick()
-    assert(not G.nav)
+    local spots={}
+    G.db.nodes[1437]=spots
+    for i=1,8 do spots[i]={x=.6+i*.01,y=.52,kind="Herb",count=1} end
+    spots[1].id=3356
+    spots[2].id=785
+    G.price(3356,1)
+    G.price(785,10000)
+    assert(G.startRoute("Herb"))
+    assert(G.nav.target==spots[2])
+    for i=1,8 do
+        assert(G.nav.target)
+        G.advance(false)
+    end
+    assert(not G.nav.target and G.nav.stops==8)
+    zone="Circuit test"
+    buttons["Goblin Vision"]:OnClick()
+    buttons["Circuit: Off"]:OnClick()
+    G.start()
+    now=now+600
+    G.cash("You loot 20 Copper")
+    assert(G.finish().circuit=="A")
+    buttons["Circuit: A"]:OnClick()
+    G.start()
+    now=now+600
+    G.cash("You loot 15 Copper")
+    G.finish()
+    local totals,best=G.circuitStats(zone)
+    assert(best=="A" and totals.B.value==15)
+    buttons["Circuit: B"]:OnClick()
+    buttons["Circuit: C"]:OnClick()
+    assert(not G.db.circuit)
 end
-print("Shift-hover tooltip, scale, rotation and temporary routing passed")
+print("Continuous routing, price weighting and zone circuit comparison passed")

@@ -18,7 +18,7 @@ end
 local function distance(a,x,y)
     return (a.x-x)^2+(a.y-y)^2
 end
-function G.mark(kind,id)
+function G.mark(kind,id,quantity)
     local map,x,y=G.position()
     if not map then
         G.record("Vision","no coordinates",kind)
@@ -39,13 +39,21 @@ function G.mark(kind,id)
     node.id=id or node.id
     -- Multiple strikes of the same vein are one visit.
     if not node.last or now-node.last>=60 then
-        if node.last and now-node.last<=3600 then
-            node.interval=math.min(node.interval or math.huge,now-node.last)
-        end
         node.count=node.count+1
         node.last=now
     end
-    if id then G.visit(map,node,x,y) end
+    if id then
+        node.units=(node.units or 0)+(quantity or 1)
+        if not node.harvest or now-node.harvest>=60 then
+            node.hits=(node.hits or 0)+1
+            if node.harvest and now-node.harvest<=3600 then
+                node.repeatTime=math.min(node.repeatTime or math.huge,now-node.harvest)
+            end
+        end
+        node.harvest=now
+        node.emptyUntil=nil
+        G.visit(map,node,x,y)
+    end
     G.record("Vision",kind,id or "manual",map,string.format("%.2f %.2f",100*x,100*y))
     return true
 end
@@ -62,7 +70,7 @@ function G.gatherCast(unit,spell)
     local kind=spells[spell]
     if kind then G.pendingGather={session=G.current,kind=kind,at=GetTime()} end
 end
-function G.gatherLoot(id)
+function G.gatherLoot(id,quantity)
     local kind=ores[id] and "Ore" or herbs[id] and "Herb"
     if not kind or G.db.visionOff then return end
     if not G.pendingGather or G.pendingGather.session~=G.current or G.pendingGather.kind~=kind or GetTime()-G.pendingGather.at>8 then
@@ -70,29 +78,75 @@ function G.gatherLoot(id)
         return
     end
     G.resetCast()
-    G.mark(kind,id)
+    G.mark(kind,id,quantity)
 end
 
--- Rank stops by straight-line yards when the zone dimensions are available.
-function G.route(map,x,y,filter)
-    local pool,route={},{}
+-- Earlier builds saved manual and automatic marks together. Only confirmed
+-- harvests start a wait. A short return is a proxy for availability.
+function G.readyAt(n)
+    local interval=math.max(120,math.min(n.repeatTime or 300,900))
+    return math.max(n.emptyUntil or 0,n.harvest and n.harvest+interval or 0)
+end
+
+local function weight(n,prices)
+    local id=n.id
+    if id and not prices[id] then prices[id]=G.estimate(id) or 0 end
+    local hits=n.hits or 0
+    local yield=hits>0 and n.units/hits or 1
+    local value=(prices[id] or 0)*yield
+    local reliability=(hits+2)/(hits+(n.misses or 0)+2)
+    return math.sqrt(100+value)*reliability
+end
+
+-- Five suggestions fit on screen. Navigation requests a fresh stop after
+-- every decision, so the preview length never limits the circuit.
+function G.route(map,x,y,filter,skip,limit)
     local w,h=G.mapSize(map)
-    local function cost(n)
-        if not w then return distance(n,x,y) end
-        return ((n.x-x)*w)^2+((n.y-y)*h)^2
-    end
+    local pool,route,prices={},{},{}
+    local now,count,earliest=time(),0,nil
     for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
-        if filter=="All" or n.kind==filter then pool[#pool+1]=n end
-    end
-    local count=#pool
-    while #pool>0 and #route<5 do
-        local best=1
-        for i,n in ipairs(pool) do
-            if cost(n)<cost(pool[best]) then best=i end
+        if filter=="All" or filter==n.kind then
+            count=count+1
+            local ready=math.max(G.readyAt(n),skip and skip[n] or 0)
+            if ready<=now then
+                pool[#pool+1]={node=n,weight=weight(n,prices)}
+            elseif not earliest or ready<earliest then earliest=ready end
         end
-        local n=table.remove(pool,best)
+    end
+    while #pool>0 and #route<(limit or 5) do
+        local best,score
+        for i,candidate in ipairs(pool) do
+            local n=candidate.node
+            local yards=math.sqrt(((n.x-x)*(w or 3000))^2+((n.y-y)*(h or 2000))^2)
+            local rank=candidate.weight/(50+yards)
+            if not score or rank>score then best,score=i,rank end
+        end
+        local n=table.remove(pool,best).node
         route[#route+1]=n
         x,y=n.x,n.y
     end
-    return route,count
+    return route,count,earliest
+end
+
+function G.circuitStats(zone)
+    local totals={}
+    for _,s in ipairs(G.db.history) do
+        local b=s.zones[zone]
+        if s.circuit and b and b.seconds>0 then
+            local t=totals[s.circuit] or {seconds=0,value=0,runs=0}
+            totals[s.circuit]=t
+            t.seconds=t.seconds+b.seconds
+            t.value=t.value+b.value
+            t.runs=t.runs+1
+        end
+    end
+    local best,qualified=nil,0
+    for _,key in ipairs({"A","B","C"}) do
+        local t=totals[key]
+        if t and t.seconds>=600 then
+            qualified=qualified+1
+            if not best or t.value/t.seconds>totals[best].value/totals[best].seconds then best=key end
+        end
+    end
+    return totals,qualified>=2 and best or nil
 end
