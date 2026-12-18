@@ -56,4 +56,4 @@ Download the GoldGoblin ZIP under [Releases](https://github.com/kevini7/GoldGobl
 
 Pushes to main, pull requests and manual Actions runs test the source and extracted ZIP with Lua 5.1. The build artifact contains the installable ZIP. To build locally from a clean commit, run `bash scripts/package.sh` with Lua 5.1, Git and unzip installed. Set `LUA=texlua` to use TeX Lua locally.
 
-For a release, commit the new version in GoldGoblin.toc and push the matching tag with a leading v. The tag must include the workflow. A tag such as `v1.4.0-beta2` creates a prerelease. A tag such as `v1.4.0` creates a stable release. Only tag pushes publish releases.
+For a release, commit the new version in GoldGoblin.toc and push the matching tag with a leading v. The tag must include the workflow. A tag such as `v1.4.0-beta2` creates a prerelease. A tag such as `v1.4.0` creates a stable release. For an older tag, run the workflow on main with release_tag set to that existing tag. Leave the field empty to test without publishing.
