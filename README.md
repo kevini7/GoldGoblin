@@ -60,6 +60,6 @@ For a release, commit the new version in GoldGoblin.toc and push the matching ta
 
 ## Contributing
 
-Start a `feature/<topic>` branch from the latest `origin/main`. Open a pull request into `main` and merge through GitHub after the build passes. Tag releases from merged commits.
+Start a `feature/<topic>` branch from the latest `origin/main`. Open a pull request into `main` and wait for passing checks and owner approval before merging through GitHub. For addon changes, publish a beta from the feature branch for in-game testing first. Increment the beta number for each revision. Once approved, finalize the stable TOC version on the branch and rerun checks. Tag stable releases only on the merged main commit.
 
 Run `git config --local core.hooksPath .githooks` in a new clone to block accidental direct pushes to main. If you already use custom hooks, integrate the pre-push check with them.
