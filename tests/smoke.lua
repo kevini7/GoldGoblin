@@ -12,12 +12,14 @@ GOLD_AMOUNT,SILVER_AMOUNT,COPPER_AMOUNT="%d Gold","%d Silver","%d Copper"
 local events
 local function noop() end
 local buttons,inputs={},{}
-function CreateFrame(kind)
+local miniButtons={}
+function CreateFrame(kind,name,parent)
     local w={GetFrameLevel=function() return 2 end,CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
     if kind=="EditBox" then inputs[#inputs+1]=w end
     function w:SetText(t)
         self.text=t
         if kind=="Button" then buttons[t]=self end
+        if parent and parent==GoldGoblin.mini then miniButtons[t]=self end
     end
     function w:GetText() return rawget(self,"text") or "" end
     function w:SetScript(key,fn)
@@ -324,3 +326,54 @@ GetRealmName=function() return "Elsewhere" end
 G.load()
 assert(not G.average(key,7))
 print("History, realm isolation, trends, supply, personal yield and both tooltip hooks passed")
+
+-- Wetlands regression cases
+assert(G.characterLabel("Wizard - Realm 0")=="Wizard")
+assert(G.characterLabel("Wizard - ")=="Wizard")
+assert(G.characterLabel("Wizard - Real")=="Wizard - Real")
+local old=#G.db.history
+local sample=993456
+G.db.names[sample]="Wetlands Sample"
+G.market[sample]={price=699,at=clock-90000,source="Scan"}
+local stale=G.catalog("Wetlands Sample","Stale")
+assert(#stale==1 and stale[1].price==699 and G.estimate(sample)==nil)
+assert(#G.catalog("Wetlands Sample","Live AH")==0)
+G.market[sample].at=clock
+assert(#G.catalog("Wetlands Sample","Live AH")==1)
+zone="Wetlands"
+G.showMini()
+miniButtons.Start:OnClick()
+loot(sample,"Wetlands Sample","x26")
+now=now+1843
+miniButtons.Pause:OnClick()
+assert(not G.current.last)
+now=now+20
+miniButtons.Resume:OnClick()
+G.current.coins=100
+local row=G.lootRows(G.current)[1]
+assert(row[5]=="99.4%" and math.floor(row.total+.5)==17265)
+output={}
+hooks.OnTooltipCleared(GameTooltip)
+G.tooltip(GameTooltip,sample)
+assert(output["Current session"]=="50.8 / hour")
+zone="Stormwind City"
+G.tick()
+now=now+10
+miniButtons["End & save"]:OnClick()
+local run=G.archive(false)[1]
+assert(run[2]=="Wetlands" and run.session.seconds==1853)
+assert(run[5]==G.rate(run.session.value,1853))
+assert(G.bestZone(sample)=="Wetlands")
+buttons["Delete session"]:OnClick()
+buttons.Cancel:OnClick()
+assert(#G.db.history==old+1)
+buttons["Delete session"]:OnClick()
+buttons["Confirm delete"]:OnClick()
+assert(#G.db.history==old and not G.bestZone(sample))
+local records=G.archive(false)
+G.sortRows(records,4,true)
+for i=2,#records do assert(records[i-1].session.value>=records[i].session.value) end
+buttons.Prices:OnClick()
+G.frame:OnMouseWheel(-1)
+buttons["Show: All"]:OnClick()
+print("Beta 2 mini, stale filters, shares, yields, history and deletion passed")

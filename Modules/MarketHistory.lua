@@ -23,6 +23,7 @@ end
 
 -- Aggregate saved zone time once, including visits without the item.
 local zones,history,size
+function G.invalidateYields() history=nil end
 function G.bestZone(id)
     local h=G.db.history
     if history~=h or size~=#h then
@@ -39,9 +40,12 @@ function G.bestZone(id)
         end
     end
     local best,rate,seconds=nil,0
+    local units,duration=0,0
     for name,z in pairs(zones) do
+        units=units+(z.items[id] or 0)
+        duration=duration+z.seconds
         local r=(z.items[id] or 0)*3600/z.seconds
         if r>rate then best,rate,seconds=name,r,z.seconds end
     end
-    return best,rate,seconds
+    return best,rate,seconds,duration>0 and units*3600/duration or nil
 end

@@ -1,5 +1,5 @@
 local G=GoldGoblin
-function G.catalog(query)
+function G.catalog(query,filter)
     local rows,ids={},{}
     query=(query or ""):lower()
     for id in pairs(G.market) do ids[id]=true end
@@ -9,7 +9,14 @@ function G.catalog(query)
         local name=G.db.names[id]
         if not name or name=="" then name="Item "..id end
         if query=="" or name:lower():find(query,1,true) or tostring(id):find(query,1,true) then
-            rows[#rows+1]={name,id,id=id}
+            local price,source=G.unit(id)
+            if source=="Expired" then price,source=G.market[id].price,"Stale" end
+            if not filter or filter=="All" or filter==source or
+                (filter=="Missing" and not price) or (filter=="Live AH" and
+                (source=="Scan" or source=="Browse" or source=="AH")) then
+                rows[#rows+1]={name,id,id=id,price=price,source=source,
+                    keys={name:lower(),id,price or -1,source}}
+            end
         end
     end
     table.sort(rows,function(a,b)
