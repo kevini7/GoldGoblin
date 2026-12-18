@@ -545,3 +545,39 @@ do
     assert(pins[1].hidden)
 end
 print("Navigation, compass, route progression, sound and map pins passed")
+
+do
+    local previous=G.nav
+    local shift,rotate,name=true,false,"Innkeeper"
+    function IsShiftKeyDown() return shift end
+    function GetCVar() return rotate and "1" or "0" end
+    function GetCursorPosition() return 60,50 end
+    function Minimap:GetEffectiveScale() return .5 end
+    function Minimap:GetCenter() return 100,100 end
+    function Minimap:IsMouseOver() return true end
+    GameTooltip={IsShown=function() return true end,NumLines=function() return 1 end}
+    GameTooltipTextLeft1={GetText=function() return name end}
+    G.pollHover()
+    assert(G.nav==previous)
+    name="|cffffff00Kingsblood|r"
+    G.pollHover()
+    local temp=G.nav
+    assert(temp.hover and temp.route[1].id==3356 and math.abs(temp.route[1].x-.64)<.001)
+    rotate=true
+    G.pollHover()
+    assert(G.nav==temp)
+    shift=false
+    G.pollHover()
+    shift=true
+    G.pollHover()
+    assert(math.abs(G.nav.route[1].y-.44)<.001 and G.nav.previous==previous)
+    G.visit(1437,{kind="Herb",id=2450},.6,.44)
+    assert(G.nav.hover)
+    G.visit(1437,{kind="Herb",id=3356},.6,.44)
+    assert(G.nav==previous and #nodes==2)
+    G.nav=nil
+    G.showHover(1437,temp.route[1])
+    buttons.Return:OnClick()
+    assert(not G.nav)
+end
+print("Shift-hover tooltip, scale, rotation and temporary routing passed")

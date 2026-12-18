@@ -48,6 +48,7 @@ local function button(x,y,w,name,fn)
 end
 button(179,4,22,"X",function() G.nav=nil hud:Hide() end)
 local skip=button(7,151,93,"Skip",function()
+    if G.nav.hover then G.endHover() return end
     if G.nav.route[G.nav.index] then G.advance() else G.startRoute(G.nav.filter) end
 end)
 local pause=button(104,151,93,"Pause",function() G.nav.paused=not G.nav.paused end)
@@ -84,11 +85,11 @@ local function arrow(x,y,r,g,b)
 end
 local function update()
     local nav=G.nav
-    if not nav then return end
+    if not nav then hud:Hide() return end
     for _,l in ipairs(lines) do l:Hide() end
     glow:Hide()
     local n=nav.route[nav.index]
-    skip:SetText(n and "Skip" or "New route")
+    skip:SetText(nav.hover and "Return" or n and "Skip" or "New route")
     pause:SetText(nav.paused and "Resume" or "Pause")
     sound:SetText(G.db.navSound and "Sound on" or "Sound off")
     range:SetTextColor(1,.82,.3)
@@ -98,8 +99,8 @@ local function update()
         range:SetText(#nav.route.." stops")
         return
     end
-    title:SetText(n.id and G.itemLabel(n.id) or n.kind)
-    detail:SetText(string.format("%d/%d    %.2f, %.2f",nav.index,#nav.route,n.x*100,n.y*100))
+    title:SetText(n.name or n.id and G.itemLabel(n.id) or n.kind)
+    detail:SetText(nav.hover and string.format("Hover ~ %.2f, %.2f",n.x*100,n.y*100) or string.format("%d/%d    %.2f, %.2f",nav.index,#nav.route,n.x*100,n.y*100))
     if nav.paused then range:SetText("Paused") return end
     local map,x,y=G.position()
     if map~=nav.map then range:SetText(map and "Outside zone" or "No position") return end
@@ -132,4 +133,17 @@ function G.navigate(filter)
     hud:Show()
     update()
     G.frame:Hide()
+end
+
+function G.showHover(map,target)
+    local previous=G.nav
+    if previous and previous.hover then previous=previous.previous end
+    G.nav={map=map,route={target},index=1,hover=true,previous=previous}
+    style()
+    hud:Show()
+    update()
+end
+function G.endHover()
+    G.nav=G.nav.previous
+    update()
 end

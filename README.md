@@ -1,4 +1,10 @@
-# Gold Goblin 1.4.0 beta 6
+# Gold Goblin 1.4.0 beta 7
+
+## Shift-hover targeting (experimental)
+
+In Goblin Vision, turn on Shift-hover herbs. Enable Find Herbs in the game. Center the cursor on a native yellow minimap dot, wait for its English herb name to appear, then hold Shift briefly. Release Shift before selecting another dot. The HUD estimates the location from the cursor, minimap radius and rotation. Edge dots and overlapping tooltips can be inaccurate. Only recognized Classic herb names work.
+
+Return cancels the detour. With an active farming session and Auto mark on, gathering the matching herb within 20 yards of the estimate resumes your previous route. Hover estimates stay out of saved spots. Developer Mode logs the matched item ID, map and estimated coordinates.
 
 All coin displays hide leading zero denominations. Zero shows as 0 copper.
 

@@ -61,5 +61,12 @@ function G.visit(map,node,x,y)
     local target=nav.route[nav.index]
     if not target or target.kind~=node.kind then return end
     local d=G.offset(map,x,y,target,0)
+    if nav.hover then
+        if d and d<=20 and target.id==node.id then
+            G.endHover()
+            G.visit(map,node,x,y)
+        end
+        return
+    end
     if target==node or (d and d<15 and target.id==node.id) then G.advance() end
 end

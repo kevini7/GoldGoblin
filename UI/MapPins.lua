@@ -40,13 +40,7 @@ end
 
 local outdoor={233.33,200,166.67,133.33,100,66.67}
 local indoor={150,120,90,60,40,25}
-function G.miniPins()
-    hide(mini)
-    local m=Minimap
-    if G.db.pinsOff or not m or not m:IsVisible() then return end
-    local map,x,y=G.position()
-    local nodes=G.db.nodes and G.db.nodes[map]
-    if not nodes or not G.mapSize(map) then return end
+function G.minimapView(m)
     local radius=C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
     if not radius or radius<=0 then
         local sizes=IsIndoors and IsIndoors() and indoor or outdoor
@@ -54,7 +48,19 @@ function G.miniPins()
     end
     if not radius then return end
     local rotate=GetCVar and GetCVar("rotateMinimap")=="1"
-    local angle=rotate and GetPlayerFacing() or 0
+    if rotate and C_Minimap and C_Minimap.IsRotateMinimapIgnored and C_Minimap.IsRotateMinimapIgnored() then rotate=false end
+    if rotate then return radius,GetPlayerFacing() end
+    return radius,0
+end
+function G.miniPins()
+    hide(mini)
+    local m=Minimap
+    if G.db.pinsOff or not m or not m:IsVisible() then return end
+    local map,x,y=G.position()
+    local nodes=G.db.nodes and G.db.nodes[map]
+    if not nodes or not G.mapSize(map) then return end
+    local radius,angle=G.minimapView(m)
+    if not radius or not angle then return end
     local w,h=m:GetWidth()/2,m:GetHeight()/2
     local i=0
     for _,n in ipairs(nodes) do
