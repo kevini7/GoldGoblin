@@ -384,8 +384,8 @@ buttons.Settings:OnClick()
 buttons["Developer Mode"]:OnClick()
 buttons["Logging: Off"]:OnClick()
 assert(G.debugging())
-for i=1,165 do G.record("Probe",i) end
-assert(#G.db.debugLog==150 and G.db.debugLog[1]:find("Probe 16$"))
+for i=1,2015 do G.record("Probe",i) end
+assert(#G.db.debugLog==2000 and G.db.debugLog[1]:find("Probe 16$"))
 G.start()
 loot(998877,"Never export raw chat","x3")
 G.cash("You loot 11 Copper")
@@ -410,7 +410,55 @@ G.record("Private")
 assert(G.report()==off)
 local count=#G.db.history
 buttons["Clear log"]:OnClick()
-assert(#G.db.debugLog==150)
+assert(#G.db.debugLog==2000)
 buttons["Confirm clear"]:OnClick()
 assert(#G.db.debugLog==0 and #G.db.history==count)
 print("Developer Mode export, privacy, cap and clearing passed")
+
+zone="Wetlands"
+G.start()
+buttons["Goblin Vision"]:OnClick()
+assert(not G.mark("Herb"))
+local x=.35
+C_Map={
+    GetBestMapForUnit=function() return 1437 end,
+    GetPlayerMapPosition=function() return {GetXY=function() return x,.52 end} end
+}
+G.setDeveloper(true)
+loot(3356,"Kingsblood","x2")
+assert(not G.db.nodes)
+events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2366)
+loot(3356,"Kingsblood","x2")
+local nodes=G.db.nodes[1437]
+assert(#nodes==1 and nodes[1].id==3356)
+assert(G.report():find("Vision Herb 3356 1437 35.00 52.00"))
+G.mark("Herb")
+assert(nodes[1].count==1)
+nodes[1].last=time()-600
+G.mark("Herb")
+assert(nodes[1].interval>=600 and nodes[1].count==2)
+x=.7
+events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2575)
+loot(2770,"Copper Ore","x3")
+assert(#nodes==2 and G.route(1437,x,.52,"All")[1].kind=="Ore")
+assert(#G.route(1437,x,.52,"Herb")==1)
+buttons["Goblin Vision"]:OnClick()
+buttons["City pause: Off"]:OnClick()
+now=now+60
+zone="Stormwind City"
+events:OnEvent("ZONE_CHANGED_NEW_AREA")
+assert(not G.current.last)
+now=now+30
+G.cash("You loot 10 Copper")
+local cityRun=G.finish()
+assert(cityRun.travel==30 and cityRun.seconds==60 and cityRun.coins==0)
+local function run(copper)
+    zone="Test zone"
+    G.start()
+    now=now+60
+    G.cash("You loot "..copper.." Copper")
+    return G.finish()
+end
+run(20)
+assert(G.comparison(run(30)):find("+50.0%",1,true))
+print("Vision, city pause and hourly comparison passed")

@@ -15,7 +15,7 @@ function G.createDiagnostics(parent)
         return l
     end
     label(8,"GameFontNormalLarge"):SetText("Developer Mode")
-    label(37,"GameFontHighlightSmall"):SetText("Last 150 events across characters. Stored locally. Nothing is sent automatically.")
+    label(37,"GameFontHighlightSmall"):SetText("Last 2000 events across characters. Stored locally. Nothing is sent automatically.")
     local info=label(93,"GameFontHighlightSmall")
     local scroll=CreateFrame("ScrollFrame","GoldGoblinReportScroll",p,"UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT",20,-117)

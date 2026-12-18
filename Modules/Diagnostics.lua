@@ -1,5 +1,5 @@
 local G=GoldGoblin
-local limit=150
+local limit=2000
 function G.debugging()
     return G.db and G.db.developer==true
 end
@@ -27,6 +27,7 @@ function G.logItem(id,n)
     local vendor=G.info(id).vendor
     local _,quote=G.unit(id)
     G.record("Loot",id,"x",n,"AH",q and q.price or "-",quote,"vendor",vendor or "-",
+        "quote_epoch",q and q.at or "-","fps",GetFramerate and math.floor(GetFramerate()) or "-",
         "fee%",G.db.cut or 5,"used",source,p or "-","total",p and math.floor(p*n+.5) or "-")
 end
 -- Whitelist code locations and error classes. Never persist raw error text.
@@ -54,7 +55,7 @@ function G.report()
     local version,build,_,api="unknown","-","-","-"
     if GetBuildInfo then version,build,_,api=GetBuildInfo() end
     local log=G.db.debugLog or {}
-    local rows={"Gold Goblin 1.4.0-beta3 | diagnostics",
+    local rows={"Gold Goblin 1.4.0-beta4 | diagnostics",
         string.format("Client %s  Build %s  Interface %s",tostring(version),tostring(build),tostring(api)),
         "Logging "..(G.debugging() and "on" or "off").."  Events "..#log.."/"..limit,
         "Amounts in copper. Times use the client clock."}

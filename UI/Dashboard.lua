@@ -159,6 +159,7 @@ for i,spec in ipairs({{27,"Item ID"},{132,"Gold"},{225,"Silver"},{293,"Copper"}}
 end
 G.editor(f,button)
 local settings=G.createSettings(f)
+local vision=button("Goblin Vision",279,10,140,G.createVision(f))
 G.scanButton=button("Scan AH",279,10,140,G.scanNow)
 local function enable(w,on) if on then w:Enable() else w:Disable() end end
 local retries=0
@@ -173,6 +174,7 @@ function G.draw()
     enable(stop,s)
     pause:SetText(s and not running and "Resume" or "Pause")
     G.editing(tab=="Prices")
+    if tab=="Prices" then vision:Hide() else vision:Show() end
     if summary then
         back:Show()
         remove:Show()
@@ -211,9 +213,9 @@ function G.draw()
         rows=G.catalog(G.query,filters[filterIndex])
     elseif summary then
         local r=summary
-        status:SetText(date("%d %b %H:%M",r.started).."   "..G.characterLabel(r.character).."   "..G.duration(r.seconds))
+        status:SetText(date("%d %b %H:%M",r.started).."   "..G.characterLabel(r.character).."   "..G.duration(r.seconds)..G.comparison(r))
         details:SetText("Total  "..G.money(r.value).."    Per hour  "..G.rate(r.value,r.seconds))
-        note:SetText("Coins  "..G.money(r.coins).."    Unpriced  "..r.missing.."    "..(r.cut and ("AH fee  "..r.cut.."%") or "Legacy session"))
+        note:SetText("Coins  "..G.money(r.coins).."    Unpriced  "..r.missing.."    "..(r.cut and ("AH fee  "..r.cut.."%") or "Legacy session")..(r.travel and ("  City pause "..G.duration(r.travel)) or ""))
         if confirm then note:SetText("|cffff9955Permanently remove this run from History, Zones and personal yields?|r") end
         header({"Saved loot","Qty","Value","Source","Share"})
         rows=G.lootRows(r,true)
