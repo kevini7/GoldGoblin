@@ -16,8 +16,10 @@ function G.tooltip(t,id)
         local stamp=q.source=="Cache" and "cached" or date("%m/%d %H:%M",q.at)
         line(t,"AH  •  "..stamp,G.money(q.price))
         if q.supply then line(t,"Units listed",q.supply) end
+    elseif q then
+        line(t,"Stale AH  •  "..date("%m/%d %H:%M",q.at),G.money(q.price))
     else
-        line(t,"AH",q and "Expired" or "No quote")
+        line(t,"AH","No quote")
     end
     if vendor and vendor>0 then line(t,"Vendor",G.money(vendor)) end
     if estimate then line(t,"Estimate  •  "..source,G.money(estimate)) end
@@ -33,10 +35,18 @@ function G.tooltip(t,id)
     elseif current and not week and q.source~="Cache" then
         line(t,"Trend","Collecting history")
     end
-    local zone,rate,seconds=G.bestZone(id)
+    if not estimate then
+        t:AddLine("No current value. Search the AH or set a manual price.",1,.75,.4,true)
+    end
+    local s=G.current
+    if s and s.seconds>0 then
+        line(t,"Current session",string.format("%.1f / hour",(s.items[id] or 0)*3600/s.seconds))
+    end
+    local zone,rate,seconds,overall=G.bestZone(id)
+    if s and overall then line(t,"All saved runs",string.format("%.1f / hour",overall)) end
     if zone then
-        line(t,"Best yield",zone.." ("..G.duration(seconds)..")")
-        line(t,"Personal yield",string.format("%.1f / hour",rate))
+        line(t,"Best saved zone",zone.." ("..G.duration(seconds)..")")
+        line(t,"Saved zone yield",string.format("%.1f / hour",rate))
         if estimate then line(t,"This item / hour",G.money(estimate*rate)) end
     end
 end

@@ -1,4 +1,11 @@
-# Gold Goblin 1.4.0 beta 1
+# Gold Goblin 1.4.0 beta 2
+## Beta 2 changes
+
+- Click a table heading to sort, click again to reverse, or use the mouse wheel to turn pages. Prices has a Show button that cycles through all, live AH, stale, missing, manual and cached quotes. Combine it with the search field.
+- Stale quotes remain visible for reference after 24 hours. They do not count toward earnings. The addon requests missing item data and uses positive vendor values when available. Unknown means the client has not supplied a vendor value. Missing means no usable quote or vendor proceeds. Click a loot row to price it manually.
+- Share shows each stack's percentage of the total including coins. Coins have no item row, so shares can add up to less than 100%. Hover over loot to compare current units per active hour with all saved runs and the best saved zone.
+- History shows the zone with the most active time and the hourly estimate. Placeholder realms are hidden. Select a session, then Delete session and Confirm delete to permanently remove only that run from account history and analytics. Cancel keeps it.
+- Start, pause, resume or end and save directly from Mini. Saving opens the full summary.
 
 WoW Forever 1.60.1, build 71427, interface 16001. The client reports C_AuctionHouse as a table and QueryAuctionItems as nil. Full scanning depends on client support. Open the AH and wait for the scan, or search for your materials. By default each AH visit requests one scan. Use Scan AH or `/gg scan` again as soon as it finishes. Forever may limit requests. Unanswered requests expire after 45 seconds without automatic retries. Use `/gg cached` to read older listings explicitly. Quotes expire after 24 hours and are scoped to the realm. Prices includes named items from full scans. Use `/gg ah` for progress and fresh quote count. Use AH removes a manual override. Automatic prices use the lowest observed buyout per unit or the browse minimum. Item variants share an ID. These are estimates, not guaranteed sales.
 

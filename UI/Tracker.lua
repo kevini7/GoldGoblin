@@ -1,7 +1,7 @@
 local G=GoldGoblin
 local m=CreateFrame("Frame","GoldGoblinMini",UIParent)
 G.mini=m
-m:SetSize(264,101)
+m:SetSize(264,132)
 m:SetClampedToScreen(true)
 m:SetMovable(true)
 m:EnableMouse(true)
@@ -28,17 +28,33 @@ local zone=text(10,5,182,"GameFontNormal")
 local state=text(10,28,240)
 local value=text(10,51,248)
 local rate=text(10,74,248)
+local function control(title,x,w)
+    local b=CreateFrame("Button",nil,m,"UIPanelButtonTemplate")
+    b:SetSize(w,24)
+    b:SetPoint("TOPLEFT",x,-100)
+    b:SetText(title)
+    return b
+end
+local action=control("Start",9,117)
+local finish=control("End & save",134,120)
 local function refresh()
     G.tick()
     local s=G.current
+    action:SetText(s and (s.last and "Pause" or "Resume") or "Start")
+    if s then finish:Enable() else finish:Disable() end
     zone:SetText(G.zone())
-    state:SetText(s and ((s.last and "Recording" or "Paused").."   "..G.duration(s.seconds)) or "Ready • Open to start")
+    state:SetText(s and ((s.last and "Recording" or "Paused").."   "..G.duration(s.seconds)) or "Ready")
     local v,n=0,0
     if s then v,n=G.value(s) end
     value:SetText("Total    "..G.money(v))
     rate:SetText("Hourly  "..G.rate(v,s and s.seconds or 0))
     if n>0 then state:SetText(state:GetText().."   "..n.." unpriced") end
 end
+action:SetScript("OnClick",function()
+    if G.current then G.pause() else G.start() end
+    refresh()
+end)
+finish:SetScript("OnClick",function() G.showResult(G.finish()) end)
 local elapsed=0
 m:SetScript("OnUpdate",function(_,dt)
     elapsed=elapsed+dt

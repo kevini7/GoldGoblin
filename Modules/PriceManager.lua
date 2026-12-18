@@ -5,12 +5,17 @@ function G.price(id,amount)
     G.db.prices[id]=amount
     return true
 end
-local data={}
+local data,requested={},{}
 function G.info(id)
     if data[id] then return data[id] end
     local get=(C_Item and C_Item.GetItemInfo) or GetItemInfo
     if not get then return {} end
     local name,_,quality,_,_,_,_,_,_,icon,sell=get(id)
+    if sell==nil and C_Item and C_Item.RequestLoadItemDataByID and
+        (not requested[id] or GetTime()-requested[id]>30) then
+        requested[id]=GetTime()
+        pcall(C_Item.RequestLoadItemDataByID,id)
+    end
     local d={quality=quality,icon=icon,vendor=sell}
     if name and name~="" then
         G.db.names[id]=name
@@ -34,7 +39,8 @@ function G.estimate(id)
     local net=p and p*(100-(G.db.cut or 5))/100
     if vendor and vendor>0 and (not net or vendor>=net) then return vendor,"Vendor" end
     if net then return net,"AH" end
-    return nil,"-"
+    if vendor==nil and source~="Expired" then return nil,"Unknown" end
+    return nil,source=="Expired" and "Stale" or "Missing"
 end
 function G.snapshot(s)
     local quotes={}
@@ -53,7 +59,8 @@ function G.value(bucket,quotes)
     end
     return value,missing
 end
-function G.lootRows(s,history)
+function G.lootRows(s,history,amount)
+    local base=amount or (history and s.value) or G.value(s)
     local rows={}
     for id,n in pairs(s.items) do
         local p,source
@@ -62,8 +69,12 @@ function G.lootRows(s,history)
             if q then p,source=q.price,q.source end
         else p,source=G.estimate(id) end
         local total=p and p*n
-        rows[#rows+1]={G.db.names[id] or tostring(id),n,total and G.money(total) or
-            (source and "Unpriced" or "No snapshot"),source or "-",id=id,total=total or -1}
+        local share=total and base>0 and 100*total/base
+        local name=G.db.names[id] or tostring(id)
+        rows[#rows+1]={name,n,total and G.money(total) or
+            (source and "Unpriced" or "No snapshot"),source or "-",
+            share and string.format("%.1f%%",share) or "-",id=id,total=total or -1,
+            keys={name:lower(),n,total or -1,source or "-",share or -1}}
     end
     table.sort(rows,function(a,b)
         if a.total==b.total then return a.id<b.id end

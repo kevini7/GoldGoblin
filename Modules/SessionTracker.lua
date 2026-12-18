@@ -23,7 +23,7 @@ end
 function G.start()
     if G.current then return end
     local s=bucket()
-    s.character=UnitName("player").." - "..G.realm
+    s.character=G.characterLabel(UnitName("player").." - "..G.realm)
     s.started=time()
     s.zones={}
     G.current=s
