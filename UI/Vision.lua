@@ -28,7 +28,7 @@ function G.createVision(parent)
         b:SetScript("OnClick",fn)
         return b
     end
-    label(18,14,320,"GameFontNormalLarge"):SetText("GOBLIN VISION")
+    label(18,14,153,"GameFontNormalLarge"):SetText("GOBLIN VISION")
     button(455,9,86,"Back",function() p:Hide() end)
     local status=label(18,48,524,"GameFontNormal")
     rect(20,84,304,260,.065,.13,.115):SetDrawLayer("BACKGROUND",-1)
@@ -43,12 +43,14 @@ function G.createVision(parent)
         numbers[i]=label(0,0,15,"GameFontNormal")
         numbers[i]:SetText(tostring(i))
     end
-    label(20,359,530):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    Warm cells show frequent gathers. Dim dots are resting.")
+    label(20,359,530):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    Warm cells show gathers. * Unverified import.")
     local advice=label(20,379,530)
     local filter="All"
     local refresh
-    button(206,9,115,"Navigate",function() G.navigate(filter) end)
-    local markers=button(325,9,121,"",function() G.db.pinsOff=not G.db.pinsOff refresh() end)
+    local insights=G.createInsights(p)
+    button(173,9,90,"Insights",function() insights(filter) end)
+    button(265,9,96,"Navigate",function() G.navigate(filter) end)
+    local markers=button(363,9,90,"",function() G.db.pinsOff=not G.db.pinsOff refresh() end)
     local cycle=button(18,407,110,"All",function()
         filter=filter=="All" and "Herb" or filter=="Herb" and "Ore" or "All"
         G.db.visionFilter=filter
@@ -98,7 +100,8 @@ function G.createVision(parent)
         place(player,x,y)
         local nav=G.nav
         local skip=nav and nav.map==map and nav.skip or nil
-        local route,count,retry=G.route(map,x,y,filter,skip)
+        local model=G.model(map)
+        local route,count,retry,plan=G.route(map,x,y,filter,skip)
         local totals,best=G.circuitStats(G.zone())
         local rates={}
         for _,key in ipairs({"A","B","C"}) do
@@ -110,6 +113,11 @@ function G.createVision(parent)
         end
         local cells,peak={},1
         status:SetText(string.format("%s   %.1f, %.1f   •   %d saved spots",G.zone(),100*x,100*y,count))
+        if #route>0 then
+            status:SetText(string.format("%s  •  %d spots  •  Next %d  ~%dm %02ds   %s",G.zone(),count,#route,
+                math.floor(plan.seconds/60),math.floor(plan.seconds%60),
+                plan.priced>0 and G.money(plan.value)..(plan.priced<#route and " partial" or "") or "No prices"))
+        end
         local k=0
         for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
             if filter=="All" or filter==n.kind then
@@ -122,7 +130,7 @@ function G.createVision(parent)
                 local size=4+math.min(8,n.count)
                 t:SetSize(size,size)
                 if n.kind=="Herb" then t:SetColorTexture(.44,1,.59,1) else t:SetColorTexture(1,.74,.32,1) end
-                t:SetAlpha(G.readyAt(n)>time() and .3 or 1)
+                t:SetAlpha(G.readyAt(n)>time() and .3 or n.imported and not n.verified and .5 or 1)
                 place(t,n.x,n.y)
             end
         end
@@ -138,9 +146,11 @@ function G.createVision(parent)
             numbers[i]:ClearAllPoints()
             numbers[i]:SetPoint("LEFT",p,"TOPLEFT",25+n.x*304,-84-n.y*260)
             numbers[i]:Show()
-            local price=n.id and G.estimate(n.id)
-            rows[i]:SetText(string.format("|cffffcf57%d. %s|r\n%.1f, %.1f   x%d%s",i,G.db.names[n.id] or n.kind,
-                n.x*100,n.y*100,n.count,price and ("   "..G.money(price)) or ""))
+            local chance,samples,ev=model(n)
+            local name=G.db.names[n.id] or (n.id and ("Item "..n.id) or n.kind)
+            local flag=n.imported and not n.verified and "* " or ""
+            rows[i]:SetText(string.format("|cffffcf57%d. %s%s|r\n%s    %s",i,flag,name,
+                G.forecastLabel(chance,samples),ev and G.money(ev) or "–"))
         end
     end
     local elapsed=0

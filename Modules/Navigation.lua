@@ -70,13 +70,15 @@ function G.advance(result)
             return
         end
         if result=="Empty" then
+            G.observe(map,n,"Empty")
             n.misses=(n.misses or 0)+1
             n.emptyUntil=time()+300
         else
             if nav.lastFound and GetTime()-nav.lastFound<2 then return end
             nav.lastFound=GetTime()
+            G.observe(map,n,"Found")
             n.reports=(n.reports or 0)+1
-            n.foundUntil=time()+math.max(120,math.min(n.repeatTime or 300,900))
+            n.foundUntil=time()+G.waitFor(n)
         end
         G.record(result,map,n.id or n.kind)
     else
