@@ -47,8 +47,11 @@ function G.createVision(parent)
     label(20,379,530):SetText("Past gathers only. Revisit times are estimates from your shortest return.")
     local filter="All"
     local refresh
+    button(206,9,115,"Navigate",function() G.navigate(filter) end)
+    local markers=button(325,9,121,"",function() G.db.pinsOff=not G.db.pinsOff refresh() end)
     local cycle=button(18,407,110,"All",function()
         filter=filter=="All" and "Herb" or filter=="Herb" and "Ore" or "All"
+        G.db.visionFilter=filter
         refresh()
     end)
     for i,kind in ipairs({"Herb","Ore"}) do
@@ -65,6 +68,7 @@ function G.createVision(parent)
         t:Show()
     end
     refresh=function()
+        markers:SetText(G.db.pinsOff and "Pins: Off" or "Pins: On")
         cycle:SetText("Show "..filter)
         track:SetText(G.db.visionOff and "Auto mark: Off" or "Auto mark: On")
         city:SetText(G.db.cityPause and "City pause: On" or "City pause: Off")
@@ -105,5 +109,5 @@ function G.createVision(parent)
         if elapsed>=1 then elapsed=0 refresh() end
     end)
     p:Hide()
-    return function() p:Show() refresh() end
+    return function() filter=G.db.visionFilter or "All" p:Show() refresh() end
 end

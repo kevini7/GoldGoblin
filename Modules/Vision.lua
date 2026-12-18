@@ -45,6 +45,7 @@ function G.mark(kind,id)
         node.count=node.count+1
         node.last=now
     end
+    if id then G.visit(map,node,x,y) end
     G.record("Vision",kind,id or "manual",map,string.format("%.2f %.2f",100*x,100*y))
     return true
 end
@@ -72,9 +73,14 @@ function G.gatherLoot(id)
     G.mark(kind,id)
 end
 
--- Greedy routing in normalized zone coordinates. Ignore terrain and elevation.
+-- Rank stops by straight-line yards when the zone dimensions are available.
 function G.route(map,x,y,filter)
     local pool,route={},{}
+    local w,h=G.mapSize(map)
+    local function cost(n)
+        if not w then return distance(n,x,y) end
+        return ((n.x-x)*w)^2+((n.y-y)*h)^2
+    end
     for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
         if filter=="All" or n.kind==filter then pool[#pool+1]=n end
     end
@@ -82,7 +88,7 @@ function G.route(map,x,y,filter)
     while #pool>0 and #route<5 do
         local best=1
         for i,n in ipairs(pool) do
-            if distance(n,x,y)<distance(pool[best],x,y) then best=i end
+            if cost(n)<cost(pool[best]) then best=i end
         end
         local n=table.remove(pool,best)
         route[#route+1]=n

@@ -1,6 +1,14 @@
-# Gold Goblin 1.4.0 beta 5
+# Gold Goblin 1.4.0 beta 6
 
 All coin displays hide leading zero denominations. Zero shows as 0 copper.
+
+## Navigation
+
+In Goblin Vision, cycle Show to choose herbs, ore or both. Pins toggles saved spots on the zone map and minimap. Choose Navigate to lock in up to five stops and close the main window. The arrow follows character facing, independent of camera rotation. Distance is horizontal and ignores terrain. The arrow disappears within one yard. Green means under 15 yards, yellow under 50, orange under 100 and red at least 100.
+
+Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Settings and position persist. Pause affects navigation only. Skip advances past an empty location. X closes navigation without ending the farming session. Start a farming session and keep Auto mark enabled for automatic advancement after a matching gather. Choose New route after the final stop to plan again from your current position.
+
+The HUD uses saved locations even when a resource is absent. Check that your arrow turns left as you turn right, the distance falls when walking toward a stop, and pins line up at different minimap zoom levels. Minimap scale uses approximate zoom radii when the client lacks a view radius API. Map pins require compatible map frames.
 
 ## Goblin Vision
 

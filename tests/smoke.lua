@@ -14,7 +14,7 @@ local function noop() end
 local buttons,inputs={},{}
 local miniButtons={}
 function CreateFrame(kind,name,parent)
-    local w={GetFrameLevel=function() return 2 end,CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
+    local w={GetFrameLevel=function() return 2 end,CreateLine=CreateFrame,CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
     if kind=="EditBox" then inputs[#inputs+1]=w end
     function w:SetText(t)
         self.text=t
@@ -470,3 +470,78 @@ end
 run(20)
 assert(G.comparison(run(30)):find("+50.0%",1,true))
 print("Vision, city pause and hourly comparison passed")
+
+do
+    C_Map.GetMapWorldSize=function() return 1000,500 end
+    local east={x=.6,y=.5}
+    local d,right,up=G.offset(1437,.5,.5,east,0)
+    assert(math.abs(d-100)<.001 and right>99 and up==0)
+    d,right,up=G.offset(1437,.5,.5,east,math.pi/2)
+    assert(math.abs(right)<.001 and up< -99)
+    d,right,up=G.offset(1437,.5,.5,{x=.5,y=.4},math.pi/2)
+    assert(math.abs(d-50)<.001 and right>49 and math.abs(up)<.001)
+    assert(select(2,G.band(100))==.24 and select(2,G.band(50))==.5)
+    assert(select(2,G.band(15))==.88 and select(2,G.band(14))==1)
+    function GetPlayerFacing() return 0 end
+    local sounds=0
+    PlaySound=function() sounds=sounds+1 end
+    G.db.navSound=true
+    buttons.Navigate:OnClick()
+    assert(G.nav.route[1]==nodes[2] and sounds==1)
+    G.hud:OnUpdate(.2)
+    assert(sounds==1)
+    buttons.Pause:OnClick()
+    G.visit(1437,nodes[2],x,.52)
+    assert(G.nav.index==1 and G.nav.paused)
+    G.hud:OnUpdate(.2)
+    buttons.Resume:OnClick()
+    G.visit(1438,nodes[2],x,.52)
+    assert(G.nav.index==1)
+    G.start()
+    events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2575)
+    loot(2770,"Copper Ore","x2")
+    assert(G.nav.index==2)
+    G.finish()
+    buttons.Skip:OnClick()
+    G.hud:OnUpdate(.2)
+    assert(G.nav.index==3)
+    buttons["New route"]:OnClick()
+    assert(G.nav.index==1)
+    buttons.Size:OnClick()
+    buttons.Fade:OnClick()
+    assert(G.db.hudScale==1.2 and G.db.hudAlpha==.8)
+
+    local pins={}
+    local canvas={
+        GetWidth=function() return 200 end,GetHeight=function() return 200 end,
+        IsVisible=function() return true end,GetZoom=function() return 1 end,
+        CreateTexture=function()
+            local pin=CreateFrame("Texture")
+            function pin:SetPoint(_,_,_,px,py) self.x,self.y=px,py end
+            function pin:Hide() self.hidden=true end
+            function pin:Show() self.hidden=false end
+            pins[#pins+1]=pin
+            return pin
+        end
+    }
+    WorldMapFrame={GetCanvas=function() return canvas end,IsShown=function() return true end,
+        GetMapID=function() return 1437 end}
+    G.worldPins()
+    assert(#pins==2 and pins[1].x==70 and pins[1].y==-104)
+    Minimap=canvas
+    x=.60
+    G.miniPins()
+    assert(#pins==3 and math.abs(pins[3].x-150)<.01)
+    GetCVar=function() return "1" end
+    GetPlayerFacing=function() return math.pi/2 end
+    G.miniPins()
+    assert(math.abs(pins[3].y+150)<.01)
+    G.db.visionFilter="Herb"
+    G.worldPins()
+    G.miniPins()
+    assert(pins[2].hidden and pins[3].hidden)
+    G.db.pinsOff=true
+    G.worldPins()
+    assert(pins[1].hidden)
+end
+print("Navigation, compass, route progression, sound and map pins passed")
