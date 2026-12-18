@@ -25,7 +25,7 @@ local function gatherMate(map,add)
     return true
 end
 
-function G.importSpots(map,text)
+function G.importSpots(map,text,source)
     if not map or map~=G.position() then return "Reopen in the target zone." end
     local saved=G.db.nodes and G.db.nodes[map] or {}
     local pending,ignored={},0
@@ -42,7 +42,7 @@ function G.importSpots(map,text)
             return
         end
         pending[#pending+1]={x=x,y=y,id=id,kind=kinds[id],count=0,
-            imported=text and "CSV" or "GatherMate2"}
+            imported=source or text and "CSV" or "GatherMate2"}
     end
     if text then
         for line in text:gmatch("[^\r\n]+") do
@@ -58,4 +58,40 @@ function G.importSpots(map,text)
     for _,n in ipairs(pending) do saved[#saved+1]=n end
     G.record("Import",map,#pending,ignored)
     return string.format("Added %d spots. Skipped %d.",#pending,ignored)
+end
+
+-- UnitPosition returns north, west, altitude and instance. Project relative
+-- to the player so the client's zone scale sets the coordinate system.
+function G.importStarter(map,filter)
+    local current,x,y=G.position()
+    if not map or map~=current then return "Reopen in the target zone." end
+    local width,height=G.mapSize(map)
+    local ok,north,west,_,world=pcall(UnitPosition,"player")
+    if not ok or not north or not west or not G.starter[world] or not width
+        or width>12000 or height>10000 or (north==0 and west==0) then
+        return "No Classic projection here. Try GatherMate2 or CSV."
+    end
+    local rows={}
+    for item,a,b in G.starter[world]:gmatch("(%d+) (%-?%d+) (%-?%d+)") do
+        local id=tonumber(item)
+        local u=x+(west-tonumber(b))/width
+        local v=y+(north-tonumber(a))/height
+        if (filter=="All" or kinds[id]==filter) and u>.02 and u<.98 and v>.02 and v<.98 then
+            rows[#rows+1]={d=(u-x)^2+(v-y)^2,line=string.format("%d,%d,%.4f,%.4f",map,id,u*100,v*100)}
+        end
+    end
+    table.sort(rows,function(a,b) return a.d<b.d end)
+    local out={}
+    for i=1,math.min(#rows,200) do out[i]=rows[i].line end
+    return G.importSpots(map,table.concat(out,"\n"),"Classic")
+end
+
+function G.shareSpots(map,filter)
+    local lines={}
+    for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
+        if n.verified and n.id and (filter=="All" or n.kind==filter) then
+            lines[#lines+1]=string.format("%d,%d,%.4f,%.4f",map,n.id,100*n.x,100*n.y)
+        end
+    end
+    return table.concat(lines,"\n")
 end

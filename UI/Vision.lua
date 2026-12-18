@@ -44,9 +44,20 @@ function G.createVision(parent)
         numbers[i]:SetText(tostring(i))
     end
     label(20,359,530):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    Warm cells show gathers. * Unverified import.")
-    local advice=label(20,379,530)
+    local advice=label(20,379,385)
     local filter="All"
+    local prepared
+    local function prepare(map)
+        if prepared==map then return end
+        prepared=map
+        if G.discoveryStats(map,"All")==0 then G.importSpots(map,nil) end
+    end
     local refresh
+    local discover=button(406,373,134,"Start Discovery",function()
+        G.db.routeMode="Discovery"
+        refresh()
+        G.navigate(filter)
+    end)
     local insights=G.createInsights(p)
     button(173,9,90,"Insights",function() insights(filter) end)
     button(265,9,96,"Navigate",function() G.navigate(filter) end)
@@ -82,10 +93,11 @@ function G.createVision(parent)
         t:Show()
     end
     refresh=function()
+        discover:Hide()
         mini:SetText(G.db.miniPins and "Minimap: On" or "Minimap: Off")
         circuit:SetText("Circuit: "..(G.db.circuit or "Off"))
         heading:SetText("Route preview")
-        advice:SetText("Past gathers only. Choose a circuit label to compare hourly returns.")
+        advice:SetText("Estimated spots only. Choose a circuit to compare rates.")
         for _,cell in pairs(heat) do cell:Hide() end
         markers:SetText(G.db.pinsOff and "Map: Off" or "Map: On")
         cycle:SetText("Show "..filter)
@@ -97,6 +109,7 @@ function G.createVision(parent)
         for _,t in ipairs(pins) do t:Hide() end
         for _,r in ipairs(rows) do r:SetText("") end
         if not map then status:SetText("Player coordinates unavailable here.") return end
+        prepare(map)
         place(player,x,y)
         local nav=G.nav
         local skip=nav and nav.map==map and nav.skip or nil
@@ -110,6 +123,14 @@ function G.createVision(parent)
         end
         if #rates>0 then
             advice:SetText("Per hour   "..table.concat(rates,"   ")..(best and ("   Try "..best) or ""))
+        end
+        local known,verified,coverage=G.discoveryStats(map,filter)
+        if known==0 then
+            advice:SetText("Open Insights for Starter, GatherMate2 or CSV.")
+        elseif coverage<50 or G.db.routeMode=="Discovery" then
+            discover:Show()
+            advice:SetText(string.format("%d%% checked   •   %d confirmed   •   %s",coverage,verified,
+                G.db.routeMode=="Discovery" and "Discovery" or "Try Discovery"))
         end
         local cells,peak={},1
         status:SetText(string.format("%s   %.1f, %.1f   •   %d saved spots",G.zone(),100*x,100*y,count))
@@ -141,7 +162,7 @@ function G.createVision(parent)
             end
         end
         if #route==0 and retry then rows[1]:SetText("Next estimate in "..G.duration(math.max(0,retry-time()))) end
-        if count==0 then rows[1]:SetText("Start a session and gather, or mark your position below.") end
+        if count==0 then rows[1]:SetText("No spots yet. Try Insights > Starter.") end
         for i,n in ipairs(route) do
             numbers[i]:ClearAllPoints()
             numbers[i]:SetPoint("LEFT",p,"TOPLEFT",25+n.x*304,-84-n.y*260)
