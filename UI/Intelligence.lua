@@ -36,16 +36,24 @@ function G.createIntelligence(parent)
     label(18,128,524,"GameFontNormal"):SetText("Prediction error   •   Lower is better")
     local values=label(18,153,524)
     local gate=label(18,177,524)
+    local bar=panel:CreateTexture(nil,"ARTWORK")
+    bar:SetPoint("TOPLEFT",18,-198)
+    bar:SetColorTexture(.25,.85,.5,1)
     local mode=button(18,214,165,"",function()
         G.db.shadowOnly=not G.db.shadowOnly
         refresh()
     end)
     local explore=button(190,214,163,"",function()
-        G.db.explore=not G.db.explore
+        G.db.routeMode=({Profit="Balanced",Balanced="Research",Research="Profit"})[G.db.routeMode]
         refresh()
     end)
-    button(360,214,181,"Refresh stats",function() refresh() end)
-    label(18,248,524):SetText("Both models keep learning. Explore favors less-visited spots on the next route.")
+    local background=button(360,214,181,"",function()
+        G.db.alwaysLearn=not G.db.alwaysLearn
+        if not G.current then G.resetCast() end
+        refresh()
+    end)
+    local sources=label(18,249,240)
+    button(412,243,129,"Refresh stats",function() refresh() end)
     local economy=label(18,275,524,"GameFontNormal")
     local info=label(18,306,524)
     local scroll=CreateFrame("ScrollFrame","GoldGoblinLearningScroll",panel,"UIPanelScrollFrameTemplate")
@@ -58,6 +66,23 @@ function G.createIntelligence(parent)
     box:SetFontObject(ChatFontNormal or GameFontHighlight)
     box:SetScript("OnEscapePressed",function() box:ClearFocus() end)
     scroll:SetScrollChild(box)
+    button(260,243,146,"Resource stats",function()
+        local localStats=AI.state(map,kind).resources or {}
+        local lines={}
+        local function rate(r)
+            if not r then return "-" end
+            return string.format("%d/%d (%.0f%%)",r.wins,r.total,100*r.wins/r.total)
+        end
+        for id,r in pairs(G.db.sharedResources[kind]) do
+            local name=G.db.names[id] or ("Item "..id)
+            lines[#lines+1]=name.."    "..rate(localStats[id]).."    |    "..rate(r)
+        end
+        table.sort(lines)
+        info:SetText("Found / visits     •     This zone   |   All zones     •     Includes incidental gathers")
+        box:SetText(#lines>0 and table.concat(lines,"\n") or "No identified resources yet.")
+        box:SetCursorPosition(0)
+        box:ClearFocus()
+    end)
     local function export(index)
         rows=rows or AI.export(map,kind)
         local pages=math.max(1,math.ceil((#rows-1)/100))
@@ -85,15 +110,20 @@ function G.createIntelligence(parent)
             if n.kind==kind and n.visits and #n.visits>0 then spots=spots+1 end
         end
         category:SetText(kind=="Herb" and "Herbs" or "Ore")
-        active:SetText(string.format("Map %d    •    Routing with %s",map,AI.labels[AI.active(s)]))
+        active:SetText(string.format("Map %d    •    %s    •    Learned weight %.0f%%",map,AI.labels[AI.active(s)],AI.active(s)=="baseline" and 0 or 100*s.influence))
         totals:SetText(string.format("%d training visits    •    %d found    •    %d empty    •    %d observed spots",s.trained,s.wins,s.trained-s.wins,spots))
         local count=#s.scores
         data:SetText(string.format("%d routed checks   •   Comparing the latest %d (%d found, %d empty)",s.checked,count,wins,count-wins))
         values:SetText(count==0 and "Use Navigate and check a stop to start comparing models." or
             string.format("Baseline   %.3f          Bayesian   %.3f          Logistic   %.3f",errors.baseline,errors.bayes,errors.logistic))
-        gate:SetText("Auto needs 100 checks, 15 of each outcome and a 0.010 improvement over baseline.")
+        gate:SetText((s.remaining and string.format("At least %d more checks for %.0f%% eligibility",s.remaining,s.nextPercent)
+            or "Full sample requirement met").."   •   Auto needs 0.010 lower error")
+        bar:SetSize(524*math.min(count/100,1),4)
+        if count>0 then bar:Show() else bar:Hide() end
+        sources:SetText(string.format("%d replayed   •   %d background",s.replayed or 0,s.background or 0))
+        background:SetText(G.db.alwaysLearn and "Always Learn: On" or "Always Learn: Off")
         mode:SetText(G.db.shadowOnly and "Model: Baseline" or "Model: Auto")
-        explore:SetText(G.db.explore and "Explore: On" or "Explore: Off")
+        explore:SetText("Route: "..G.db.routeMode)
         local best,seconds,value=nil,0,0
         for _,z in ipairs(G.rankings()) do
             seconds=seconds+z.seconds

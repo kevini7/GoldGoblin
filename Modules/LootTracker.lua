@@ -6,7 +6,7 @@ local function pattern(fmt)
 end
 function G.loot(msg)
     local s,b=G.tick()
-    if not s and not (G.nav and G.nav.target and not G.nav.paused) then return end
+    if not s and not G.pendingGather and not (G.nav and G.nav.target and not G.nav.paused) then return end
     local id=tonumber(msg:match("|Hitem:(%d+)"))
     if not id then return end
     for _,key in ipairs({"LOOT_ITEM_SELF_MULTIPLE","LOOT_ITEM_PUSHED_SELF_MULTIPLE","LOOT_ITEM_SELF","LOOT_ITEM_PUSHED_SELF"}) do
@@ -21,7 +21,8 @@ function G.loot(msg)
                     b.items[id]=(b.items[id] or 0)+n
                     G.logItem(id,n)
                 end
-                local marked=s and G.gatherLoot(id,n)
+                local marked=(s or G.pendingGather) and G.gatherLoot(id,n)
+                if marked and not s then G.db.names[id]=msg:match("|h%[(.-)%]|h") or ("Item "..id) end
                 -- Only direct self loot can confirm a stop without a cast.
                 if not marked and not key:find("PUSHED") then G.targetLoot(id) end
                 return

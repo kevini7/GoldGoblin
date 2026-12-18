@@ -88,7 +88,7 @@ function G.observe(map,n,result,quantity,now)
     local p,count=G.predict(n,now,near)
     local hour,day=slot(now)
     local age=n.harvest and now-n.harvest
-    local v={at=now,source=result,id=n.id,qty=quantity,ok=result~="Empty",
+    local v={at=now,background=result=="Gather" and not G.current or nil,source=result,id=n.id,qty=quantity,ok=result~="Empty",
         hour=hour,day=day,band=ageBand(age),age=age,near=near,
         forecast=count>=3 and p or nil}
     G.AI.learn(map,n,v,p,near)
@@ -118,9 +118,9 @@ function G.model(map)
         local p,count,linked=G.predict(n,now,near,hour,day)
         local state=G.AI.state(map,n.kind)
         local x,key=G.AI.features(n,now,hour,day,near,p)
-        local estimates=G.AI.predict(state,x,key,p)
+        local estimates=G.AI.predict(state,x,key,p,n.id)
         estimates.active=G.AI.active(state)
-        p=estimates[estimates.active]
+        p=G.AI.blend(state,estimates)
         if n.id and prices[n.id]==nil then prices[n.id]=G.estimate(n.id) or false end
         local price=prices[n.id]
         local qty=(n.hits or 0)>0 and n.units/n.hits or 1
