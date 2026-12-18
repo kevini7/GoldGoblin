@@ -3,6 +3,7 @@ function G.price(id,amount)
     if not id or id<=0 or id%1~=0 or id>2147483647 or
        not amount or amount<0 or amount%1~=0 or amount>9999999999 then return false end
     G.db.prices[id]=amount
+    G.record("Manual price",id,amount)
     return true
 end
 local data,requested={},{}

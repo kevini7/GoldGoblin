@@ -1,0 +1,71 @@
+local G=GoldGoblin
+function G.createDiagnostics(parent)
+    local p=CreateFrame("Frame",nil,parent)
+    p:SetAllPoints()
+    p:SetFrameLevel(parent:GetFrameLevel()+10)
+    p:EnableMouse(true)
+    local bg=p:CreateTexture(nil,"BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(.035,.065,.058,1)
+    local function label(y,font)
+        local l=p:CreateFontString(nil,"OVERLAY",font)
+        l:SetPoint("TOPLEFT",18,-y)
+        l:SetWidth(524)
+        l:SetJustifyH("LEFT")
+        return l
+    end
+    label(8,"GameFontNormalLarge"):SetText("Developer Mode")
+    label(37,"GameFontHighlightSmall"):SetText("Last 150 events across characters. Stored locally. Nothing is sent automatically.")
+    local info=label(93,"GameFontHighlightSmall")
+    local scroll=CreateFrame("ScrollFrame","GoldGoblinReportScroll",p,"UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT",20,-117)
+    scroll:SetSize(490,235)
+    local box=CreateFrame("EditBox",nil,scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    box:SetFontObject(ChatFontNormal or GameFontHighlight)
+    box:SetSize(485,235)
+    box:SetScript("OnEscapePressed",function() box:ClearFocus() end)
+    scroll:SetScrollChild(box)
+    local function button(x,w,title,fn)
+        local b=CreateFrame("Button",nil,p,"UIPanelButtonTemplate")
+        b:SetSize(w,25)
+        b:SetPoint("TOPLEFT",x,-58)
+        b:SetText(title)
+        b:SetScript("OnClick",fn)
+        return b
+    end
+    local toggle,clear
+    local function refresh()
+        toggle:SetText(G.debugging() and "Logging: On" or "Logging: Off")
+        clear:SetText("Clear log")
+        box:ClearFocus()
+        box:SetText(G.report())
+        box:SetCursorPosition(0)
+        scroll:SetVerticalScroll(0)
+        info:SetText("Preview snapshot. Export refreshes and selects the report for copying.")
+    end
+    toggle=button(16,126,"Logging: Off",function()
+        G.setDeveloper(not G.debugging())
+        refresh()
+    end)
+    button(147,169,"Export diagnostics",function()
+        refresh()
+        box:SetFocus()
+        box:HighlightText()
+        info:SetText("Press Ctrl+C to copy, then paste into chat or a text editor.")
+    end)
+    clear=button(321,127,"Clear log",function()
+        if clear:GetText()=="Confirm clear" then
+            G.db.debugLog={}
+            refresh()
+        else
+            clear:SetText("Confirm clear")
+            info:SetText("Clear diagnostics only? Sessions and prices will be kept.")
+        end
+    end)
+    button(453,87,"Back",function() p:Hide() end)
+    p:SetScript("OnHide",function() box:ClearFocus() end)
+    p:Hide()
+    return function() p:Show() refresh() end,p
+end

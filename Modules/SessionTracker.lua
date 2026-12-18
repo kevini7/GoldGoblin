@@ -11,13 +11,17 @@ function G.tick()
     s.seconds=s.seconds+dt
     local b=s.zones[s.zone]
     b.seconds=b.seconds+dt
-    s.zone=G.zone()
+    local nextZone=G.zone()
+    if s.zone~=nextZone then G.record("Zone",nextZone) end
+    s.zone=nextZone
     s.zones[s.zone]=s.zones[s.zone] or bucket()
     return s,s.zones[s.zone]
 end
 local function resume(s)
     s.last=GetTime()
-    s.zone=G.zone()
+    local nextZone=G.zone()
+    if s.zone~=nextZone then G.record("Zone",nextZone) end
+    s.zone=nextZone
     s.zones[s.zone]=s.zones[s.zone] or bucket()
 end
 function G.start()
@@ -27,12 +31,14 @@ function G.start()
     s.started=time()
     s.zones={}
     G.current=s
+    G.record("Start")
     resume(s)
 end
 function G.pause()
     local s=G.current
     if not s then return end
     if s.last then G.tick() s.last=nil else resume(s) end
+    G.record(s.last and "Resume" or "Pause",G.duration(s.seconds))
 end
 function G.finish()
     local s=G.current
@@ -44,6 +50,7 @@ function G.finish()
     s.value,s.missing=G.value(s,s.quotes)
     for _,b in pairs(s.zones) do b.value,b.missing=G.value(b,s.quotes) end
     table.insert(G.db.history,s)
+    G.record("Finish",G.duration(s.seconds),"coins",s.coins,"value",math.floor(s.value+.5),"unpriced",s.missing)
     G.current=nil
     return s
 end

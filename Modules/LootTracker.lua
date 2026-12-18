@@ -18,6 +18,7 @@ function G.loot(msg)
             G.db.names[id]=msg:match("|h%[(.-)%]|h") or ("Item "..id)
             s.items[id]=(s.items[id] or 0)+n
             b.items[id]=(b.items[id] or 0)+n
+            G.logItem(id,n)
             return
         end
     end
@@ -35,6 +36,7 @@ function G.cash(msg)
             end
             s.coins=s.coins+total
             b.coins=b.coins+total
+            G.record("Coins",total)
             return
         end
     end
