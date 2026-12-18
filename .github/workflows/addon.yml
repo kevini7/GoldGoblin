@@ -26,12 +26,14 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Verify release policy
+        run: bash tests/releases.sh
       - name: Install Lua
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Test source and extracted addon
         run: |
           if [[ -n "$RELEASE_TAG" ]]; then
-            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || exit 1
+            bash scripts/check-release.sh "$RELEASE_TAG"
             cp scripts/package.sh "$RUNNER_TEMP/package.sh"
             git switch --detach "refs/tags/$RELEASE_TAG"
             mkdir -p scripts
