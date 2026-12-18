@@ -1,0 +1,55 @@
+name: Test and package Gold Goblin
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lua
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Test source and extracted addon
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            bash scripts/package.sh "$GITHUB_REF_NAME"
+          else
+            bash scripts/package.sh
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoldGoblin
+          path: dist/GoldGoblin-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GoldGoblin
+      - name: Publish versioned ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "GoldGoblin-${GITHUB_REF_NAME#v}.zip" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Gold Goblin $GITHUB_REF_NAME" \
+            --generate-notes "${flags[@]}"

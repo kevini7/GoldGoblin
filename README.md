@@ -49,3 +49,11 @@ Store money as integer copper and identify items by ID. Estimated earnings equal
 - Add an unpriced item. Verify its count remains visible. Set its price and confirm immediate recalculation. End once and verify a second End cannot duplicate the record.
 - Log in on another character. Verify shared prices and saved records after a clean logout. Change a price and confirm completed totals stay fixed.
 - Compare two visits to one zone yielding 1g in 10 minutes and 2g in 50 minutes. Expect 3g per hour across both visits.
+
+## Builds and releases
+
+Download the GoldGoblin ZIP under [Releases](https://github.com/kevini7/GoldGoblin/releases). GitHub's automatic source archives have a different directory layout.
+
+Pushes to main, pull requests and manual Actions runs test the source and extracted ZIP with Lua 5.1. The build artifact contains the installable ZIP. To build locally from a clean commit, run `bash scripts/package.sh` with Lua 5.1, Git and unzip installed. Set `LUA=texlua` to use TeX Lua locally.
+
+For a release, commit the new version in GoldGoblin.toc and push the matching tag with a leading v. The tag must include the workflow. A tag such as `v1.4.0-beta2` creates a prerelease. A tag such as `v1.4.0` creates a stable release. Only tag pushes publish releases.
