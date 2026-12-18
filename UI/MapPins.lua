@@ -41,14 +41,21 @@ end
 local outdoor={233.33,200,166.67,133.33,100,66.67}
 local indoor={150,120,90,60,40,25}
 function G.minimapView(m)
-    local radius=C_Minimap and C_Minimap.GetViewRadius and C_Minimap.GetViewRadius()
+    local radius
+    if C_Minimap and C_Minimap.GetViewRadius then
+        local ok,value=pcall(C_Minimap.GetViewRadius)
+        if ok then radius=tonumber(value) end
+    end
     if not radius or radius<=0 then
         local sizes=IsIndoors and IsIndoors() and indoor or outdoor
         radius=sizes[m:GetZoom()+1]
     end
     if not radius then return end
     local rotate=GetCVar and GetCVar("rotateMinimap")=="1"
-    if rotate and C_Minimap and C_Minimap.IsRotateMinimapIgnored and C_Minimap.IsRotateMinimapIgnored() then rotate=false end
+    if rotate and C_Minimap and C_Minimap.IsRotateMinimapIgnored then
+        local ok,ignored=pcall(C_Minimap.IsRotateMinimapIgnored)
+        if ok and ignored then rotate=false end
+    end
     if rotate then return radius,GetPlayerFacing() end
     return radius,0
 end

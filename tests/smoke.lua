@@ -554,12 +554,22 @@ do
     function GetCursorPosition() return 60,50 end
     function Minimap:GetEffectiveScale() return .5 end
     function Minimap:GetCenter() return 100,100 end
-    function Minimap:IsMouseOver() return true end
+    function Minimap:IsMouseOver() error("unsupported") end
+    C_Minimap={GetViewRadius=function() error("unsupported") end,IsRotateMinimapIgnored=function() error("unsupported") end}
     GameTooltip={IsShown=function() return true end,NumLines=function() return 1 end}
     GameTooltipTextLeft1={GetText=function() return name end}
     G.pollHover()
     assert(G.nav==previous)
     name="|cffffff00Kingsblood|r"
+    G.db.hoverHerbs=true
+    local center=Minimap.GetCenter
+    Minimap.GetCenter=function() error("temporary failure") end
+    G.pollHover()
+    assert(G.db.hoverHerbs and G.nav==previous)
+    Minimap.GetCenter=center
+    shift=false
+    G.pollHover()
+    shift=true
     G.pollHover()
     local temp=G.nav
     assert(temp.hover and temp.route[1].id==3356 and math.abs(temp.route[1].x-.64)<.001)

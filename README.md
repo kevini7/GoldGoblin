@@ -1,6 +1,8 @@
-# Gold Goblin 1.4.0 beta 7
+# Gold Goblin 1.4.0 beta 8
 
 ## Shift-hover targeting (experimental)
+
+If a hover fails, release Shift and retry. The chat warning identifies the failed step. The option stays enabled.
 
 In Goblin Vision, turn on Shift-hover herbs. Enable Find Herbs in the game. Center the cursor on a native yellow minimap dot, wait for its English herb name to appear, then hold Shift briefly. Release Shift before selecting another dot. The HUD estimates the location from the cursor, minimap radius and rotation. Edge dots and overlapping tooltips can be inaccurate. Only recognized Classic herb names work.
 
