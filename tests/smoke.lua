@@ -574,7 +574,7 @@ do
     assert(G.nav.target==spots[2])
     for i=1,8 do
         assert(G.nav.target)
-        G.advance(false)
+        G.advance("Skip")
     end
     assert(not G.nav.target and G.nav.stops==8)
     zone="Circuit test"
@@ -596,3 +596,39 @@ do
     assert(not G.db.circuit)
 end
 print("Continuous routing, price weighting and zone circuit comparison passed")
+
+do
+    local first={id=3356,kind="Herb",x=.6,y=.52,count=1}
+    local second={id=785,kind="Herb",x=.8,y=.52,count=1}
+    G.db.nodes[1437]={first,second}
+    G.price(3356,100)
+    G.price(785,100)
+    x=.6
+    G.db.visionOff=true
+    assert(not G.current and G.startRoute("Herb"))
+    assert(G.nav.target==first)
+    loot(785,"Mageroyal","x2")
+    assert(G.nav.stops==0)
+    G.nav.paused=true
+    loot(3356,"Kingsblood","x2")
+    assert(G.nav.stops==0)
+    G.nav.paused=false
+    loot(3356,"Kingsblood","x2")
+    assert(G.nav.target==second and G.nav.stops==1 and first.reports==1)
+    assert(not G.current and not first.harvest)
+    now=now+3
+    buttons.Found:OnClick()
+    assert(G.nav.target==second)
+    x=.8
+    G.start()
+    buttons.Found:OnClick()
+    assert(G.nav.stops==2 and not G.nav.target and second.reports==1)
+    assert(not next(G.current.items) and G.current.coins==0)
+    now=now+3
+    second.foundUntil=nil
+    G.replan(G.nav)
+    loot(785,"Mageroyal","x3")
+    assert(G.nav.stops==3 and G.current.items[785]==3)
+    G.finish()
+end
+print("Automatic and manual Found, proximity, pause and session isolation passed")

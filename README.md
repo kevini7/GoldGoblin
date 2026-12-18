@@ -1,4 +1,4 @@
-# Gold Goblin 1.4.0 beta 9
+# Gold Goblin 1.4.0 beta 10
 
 ## Farming circuits
 
@@ -14,7 +14,7 @@ Choose Show to filter herbs or ore, then Navigate. The five numbered spots previ
 
 Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and excludes the spot for five minutes. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the shortest observed repeat interval, bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
 
-The arrow follows character facing and ignores terrain. Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Pause affects navigation only. X closes navigation without ending the farming session. Start a session and keep Auto mark enabled for automatic progression.
+The arrow follows character facing and ignores terrain. Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Pause affects navigation only. X closes navigation without ending the farming session. Direct self loot matching the target within 20 yards advances navigation even outside a session. Use Found within 30 yards to confirm manually. It records a successful stop without adding items or money. Resume navigation first if paused.
 
 ## Goblin Vision
 

@@ -57,21 +57,28 @@ function G.startRoute(filter)
     return true
 end
 
-function G.advance(empty)
+function G.advance(result)
     local nav=G.nav
     if not nav or nav.paused or not nav.target then return end
     local n=nav.target
     local map,x,y=G.position()
     if map~=nav.map then return end
-    if empty then
+    if result=="Empty" or result=="Found" then
         local d=G.offset(map,x,y,n,0)
         if not d or d>30 then
-            print("Gold Goblin • Move within 30 yards to report empty, or use Skip.")
+            print("Gold Goblin • Move within 30 yards to report a stop, or use Skip.")
             return
         end
-        n.misses=(n.misses or 0)+1
-        n.emptyUntil=time()+300
-        G.record("Empty",map,n.id or n.kind)
+        if result=="Empty" then
+            n.misses=(n.misses or 0)+1
+            n.emptyUntil=time()+300
+        else
+            if nav.lastFound and GetTime()-nav.lastFound<2 then return end
+            nav.lastFound=GetTime()
+            n.reports=(n.reports or 0)+1
+            n.foundUntil=time()+math.max(120,math.min(n.repeatTime or 300,900))
+        end
+        G.record(result,map,n.id or n.kind)
     else
         nav.skip[n]=time()+90
     end
@@ -79,12 +86,24 @@ function G.advance(empty)
     G.replan(nav)
 end
 
+-- Route-only confirmation. Never create a node or synthesize session loot.
+function G.targetLoot(id)
+    local nav=G.nav
+    local n=nav and nav.target
+    if not n or nav.paused or n.id~=id then return end
+    local map,x,y=G.position()
+    if map==nav.map and (G.offset(map,x,y,n,0) or math.huge)<=20 then
+        G.advance("Found")
+    end
+end
+
 function G.visit(map,node,x,y)
     local nav=G.nav
     if not nav or nav.paused or nav.map~=map then return end
     local n=nav.target
     if n and n.kind==node.kind and (n==node or
-        (n.id==node.id and (G.offset(map,x,y,n,0) or math.huge)<15)) then
+        ((not n.id or n.id==node.id) and (G.offset(map,x,y,n,0) or math.huge)<=20)) then
+        nav.lastFound=GetTime()
         nav.skip[n]=G.readyAt(node)
         nav.stops=nav.stops+1
     end

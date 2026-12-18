@@ -78,14 +78,14 @@ function G.gatherLoot(id,quantity)
         return
     end
     G.resetCast()
-    G.mark(kind,id,quantity)
+    return G.mark(kind,id,quantity)
 end
 
 -- Earlier builds saved manual and automatic marks together. Only confirmed
 -- harvests start a wait. A short return is a proxy for availability.
 function G.readyAt(n)
     local interval=math.max(120,math.min(n.repeatTime or 300,900))
-    return math.max(n.emptyUntil or 0,n.harvest and n.harvest+interval or 0)
+    return math.max(n.foundUntil or 0,n.emptyUntil or 0,n.harvest and n.harvest+interval or 0)
 end
 
 local function weight(n,prices)
@@ -94,7 +94,8 @@ local function weight(n,prices)
     local hits=n.hits or 0
     local yield=hits>0 and n.units/hits or 1
     local value=(prices[id] or 0)*yield
-    local reliability=(hits+2)/(hits+(n.misses or 0)+2)
+    local successes=hits+(n.reports or 0)
+    local reliability=(successes+2)/(successes+(n.misses or 0)+2)
     return math.sqrt(100+value)*reliability
 end
 

@@ -1,7 +1,7 @@
 local G=GoldGoblin
 local hud=CreateFrame("Frame","GoldGoblinNavigation",UIParent)
 G.hud=hud
-hud:SetSize(204,212)
+hud:SetSize(204,241)
 hud:SetFrameStrata("HIGH")
 hud:SetClampedToScreen(true)
 hud:EnableMouse(true)
@@ -47,24 +47,25 @@ local function button(x,y,w,name,fn)
     return b
 end
 button(179,4,22,"X",function() G.nav=nil hud:Hide() end)
-button(6,151,58,"Skip",function() G.advance(false) end)
-button(66,151,62,"Empty",function() G.advance(true) end)
-local pause=button(130,151,69,"Pause",function()
+button(7,151,93,"Found",function() G.advance("Found") end)
+button(7,180,93,"Skip",function() G.advance("Skip") end)
+button(104,151,93,"Empty",function() G.advance("Empty") end)
+local pause=button(104,180,93,"Pause",function()
     local nav=G.nav
     nav.paused=not nav.paused
     if not nav.paused then G.replan(nav) end
 end)
-button(7,180,55,"Size",function()
+button(7,209,55,"Size",function()
     local s=G.db.hudScale or 1
     G.db.hudScale=s>=1.4 and .8 or s+.2
     style()
 end)
-button(64,180,54,"Fade",function()
+button(64,209,54,"Fade",function()
     local a=G.db.hudAlpha or 1
     G.db.hudAlpha=a<=.61 and 1 or a-.2
     style()
 end)
-local sound=button(120,180,77,"Sound",function() G.db.navSound=not G.db.navSound end)
+local sound=button(120,209,77,"Sound",function() G.db.navSound=not G.db.navSound end)
 
 -- Draw a directional chevron without relying on client-specific arrow art.
 local lines={}
