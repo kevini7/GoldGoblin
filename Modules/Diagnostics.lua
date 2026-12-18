@@ -55,7 +55,7 @@ function G.report()
     local version,build,_,api="unknown","-","-","-"
     if GetBuildInfo then version,build,_,api=GetBuildInfo() end
     local log=G.db.debugLog or {}
-    local rows={"Gold Goblin 1.4.0-beta11 | diagnostics",
+    local rows={"Gold Goblin 1.5.0-beta1 | diagnostics",
         string.format("Client %s  Build %s  Interface %s",tostring(version),tostring(build),tostring(api)),
         "Logging "..(G.debugging() and "on" or "off").."  Events "..#log.."/"..limit,
         "Amounts in copper. Times use the client clock."}

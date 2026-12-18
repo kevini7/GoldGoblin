@@ -140,7 +140,7 @@ function G.route(map,x,y,filter,skip,limit)
             count=count+1
             local ready=math.max(G.readyAt(n),skip and skip[n] or 0)
             if ready<=now then
-                local p,samples,expected=model(n)
+                local p,samples,expected,_,estimates=model(n)
                 -- Preserve a small exploration budget for unknown prices.
                 local value=expected or 50*p
                 if samples==0 then
@@ -148,7 +148,9 @@ function G.route(map,x,y,filter,skip,limit)
                     value=value*2*(hits+2)/(hits+(n.misses or 0)+4)
                 end
                 if n.imported and not n.verified then value=value*.65 end
-                pool[#pool+1]={node=n,value=value,expected=expected}
+                -- Bounded uncertainty bonus leaves prices and displayed EV intact.
+                if G.db.explore then value=value*(1+.3/math.sqrt(samples+1)) end
+                pool[#pool+1]={node=n,value=value,expected=expected,estimates=estimates}
             elseif not earliest or ready<earliest then earliest=ready end
         end
     end
@@ -156,6 +158,7 @@ function G.route(map,x,y,filter,skip,limit)
         local best=choose(pool,x,y,w or 3000,h or 2000)
         local stop=table.remove(pool,best)
         local n=stop.node
+        if #route==0 then plan.estimates=stop.estimates end
         plan.seconds=plan.seconds+stop.seconds
         if stop.expected then
             plan.value=plan.value+stop.expected

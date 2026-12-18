@@ -1,4 +1,19 @@
-# Gold Goblin 1.4.0 beta 11
+# Gold Goblin 1.5.0 beta 1
+
+## Goblin Intelligence
+
+Open **Goblin Vision → Insights → Intelligence** in the zone you want to review. Select Herbs or Ore. Use Refresh stats after checking more stops. Training works without Developer Mode and stays on your computer. WoW saves the learned parameters across characters with GoldGoblinDB on logout or reload. No network, external program, account token or AI subscription is required.
+
+1. Start a session, leave Auto mark enabled, and choose Navigate. Check each stop before recording its outcome.
+2. Gather a resource or click Found if automatic detection misses it. Click Empty for a checked miss. Skip unchecked locations. A second strike or loot following Found within one minute does not train twice.
+3. Each new observation updates a Bayesian model and a regularized online logistic regression model for that map and profession. Existing visits inform the baseline. They are not replayed as new training or scored checks.
+4. Only exact routed stops with a prediction saved before the outcome count toward model selection. Pausing discards the pending prediction. Times measure elapsed seconds from route selection to confirmation, including interruptions. Incidental gathers still train the models. Incomplete miss reporting can inflate estimates.
+
+The Bayesian model combines the baseline with a zone prior and outcomes for similar harvest age, empty age and nearby activity. Logistic regression also uses the item, map cell, weekday, four-hour time slot and baseline history. Quantity and price influence route value separately. The app uses straight-line travel estimates. Prediction quality and hourly earnings are separate metrics.
+
+**Model: Auto** compares mean squared probability errors on the same last 250 routed checks. Lower is better. Each map and profession needs at least 100 scored checks, including at least 15 successes and 15 misses. The lowest-error challenger must beat the baseline by at least 0.010. Selection is reconsidered after every scored stop. **Model: Baseline** forces the old routing model while continuing training. **Explore** defaults off and adds up to 30% to the ranking weight of sparsely visited nodes, without changing the displayed expected value. Changes affect subsequent route decisions.
+
+**Export training CSV** selects one page of up to 100 retained observations for copying with Ctrl+C. Next page selects the next set with the column header repeated. Rows are grouped by spot and limited to the last 60 visits per spot. Older rows may have blank fields. Timestamps and coordinates are included. Periods 0–5 represent four-hour windows starting at local midnight. Day 1 is Sunday. For routed checks the three probabilities are the original route estimates. Other observations contain pre-update estimates at visit time. No export is sent automatically.
 
 ## Learning from visits
 

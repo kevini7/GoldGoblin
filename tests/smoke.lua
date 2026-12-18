@@ -690,3 +690,84 @@ do
     assert(G.zoneEvidence(map,"Ore").imports==1)
 end
 print("Forecasts, repeat visits, time windows, neighbours, imports and retention passed")
+
+do
+    local AI=G.AI
+    local map=1437
+    G.db.learning={}
+    local s=AI.state(map,"Herb")
+    local n={id=3356,kind="Herb",x=x,y=.52,count=0}
+    G.db.nodes[map]={n}
+    G.nav=nil
+    G.db.visionOff=false
+    local function advanceClock(dt) now=now+dt clock=clock+dt end
+    assert(G.startRoute("Herb"))
+    local original=G.nav.decision.prediction
+    assert(original.logistic==.5 and original.bayes==.5 and s.trained==0)
+    advanceClock(9)
+    G.advance("Found")
+    assert(s.trained==1 and s.checked==1 and s.scores[1].logistic==.5)
+    assert(n.visits[1].travel==9 and s.weights.bias>0)
+    G.observe(map,n,"Gather",3)
+    assert(s.trained==1 and #n.visits==1 and n.visits[1].qty==3)
+    advanceClock(700)
+    G.replan(G.nav)
+    G.advance("Skip")
+    assert(s.trained==1 and s.checked==1)
+    advanceClock(700)
+    G.replan(G.nav)
+    G.advance("Empty")
+    assert(s.trained==2 and s.checked==2 and s.wins==1)
+    advanceClock(700)
+    G.nav=nil
+    G.observe(map,n,"Gather",1)
+    assert(s.trained==3 and s.checked==2)
+    assert(AI.state(map,"Ore").trained==0 and AI.state(999,"Herb").trained==0)
+    local bias=s.weights.bias
+    G.load()
+    assert(AI.state(map,"Herb").weights.bias==bias)
+    local csv=AI.export(map,"Herb")
+    assert(#csv==4 and csv[2]:find(",1,9,0.500000,0.500000,0.500000,baseline",1,true))
+    buttons.Intelligence:OnClick()
+    buttons["Export training CSV"]:OnClick()
+    assert(inputs[8]:GetText()==table.concat(csv,"\n"))
+    buttons["Explore: Off"]:OnClick()
+    assert(G.db.explore)
+    G.db.explore=false
+
+    -- Learn a synthetic correlation, then reverse it and check recovery.
+    local a=AI.state(1000,"Herb")
+    for i=1,300 do
+        local y=i%2
+        local features={bias=1,context=2*y-1}
+        local key=tostring(y)
+        local p=AI.predict(a,features,key,.5)
+        AI.train(a,features,key,p.logistic,y)
+    end
+    local learned=AI.predict(a,{bias=1,context=1},"1",.5)
+    assert(learned.logistic>.85 and learned.bayes>.70)
+    for i=1,100 do
+        s.scores[i]={baseline=.5,logistic=.5,bayes=i%2==1 and .9 or .1,y=i%2}
+        AI.evaluate(s)
+        if i<100 then assert(AI.active(s)=="baseline") end
+    end
+    assert(AI.active(s)=="bayes")
+    local _,_,_,_,chosen=G.model(map)(n)
+    assert(chosen.active=="bayes")
+    buttons["Model: Auto"]:OnClick()
+    assert(AI.active(s)=="baseline")
+    buttons["Model: Baseline"]:OnClick()
+    for i,row in ipairs(s.scores) do row.y=1-row.y end
+    AI.evaluate(s)
+    assert(AI.active(s)=="baseline")
+    for i=1,260 do
+        advanceClock(1000)
+        assert(G.startRoute("Herb"))
+        G.advance(i%2==1 and "Empty" or "Found")
+    end
+    assert(#s.scores==250 and #n.visits==60)
+    for _,row in ipairs(s.scores) do
+        assert(row.logistic>0 and row.logistic<1 and row.bayes>0 and row.bayes<1)
+    end
+end
+print("Online learning, pre-outcome scoring, promotion, fallback, persistence and CSV passed")

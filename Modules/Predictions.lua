@@ -91,6 +91,7 @@ function G.observe(map,n,result,quantity,now)
     local v={at=now,source=result,id=n.id,qty=quantity,ok=result~="Empty",
         hour=hour,day=day,band=ageBand(age),age=age,near=near,
         forecast=count>=3 and p or nil}
+    G.AI.learn(map,n,v,p,near)
     if #visits>=60 then table.remove(visits,1) end
     visits[#visits+1]=v
     local returns={}
@@ -101,7 +102,7 @@ function G.observe(map,n,result,quantity,now)
     end
     n.medianReturn=#returns>0 and median(returns) or nil
     G.record("Observation",map,n.id or n.kind,result,quantity or 0,"prior",count,
-        "estimate",v.forecast and floor(p*100+.5) or "-")
+        "estimate",v.forecast and floor(v.forecast*100+.5) or "-")
 end
 
 function G.model(map)
@@ -113,12 +114,17 @@ function G.model(map)
     end
     local prices={}
     return function(n)
-        local near=#recent>0 and n.visits and #n.visits>=10 and neighbour(map,n,now,recent) or nil
+        local near=#recent>0 and neighbour(map,n,now,recent) or nil
         local p,count,linked=G.predict(n,now,near,hour,day)
+        local state=G.AI.state(map,n.kind)
+        local x,key=G.AI.features(n,now,hour,day,near,p)
+        local estimates=G.AI.predict(state,x,key,p)
+        estimates.active=G.AI.active(state)
+        p=estimates[estimates.active]
         if n.id and prices[n.id]==nil then prices[n.id]=G.estimate(n.id) or false end
         local price=prices[n.id]
         local qty=(n.hits or 0)>0 and n.units/n.hits or 1
-        return p,count,price and price*qty*p or nil,linked
+        return p,count,price and price*qty*p or nil,linked,estimates
     end
 end
 

@@ -1,0 +1,80 @@
+local G=GoldGoblin
+local AI=G.AI
+local names={"baseline","bayes","logistic"}
+AI.labels={baseline="Baseline",bayes="Bayesian",logistic="Logistic"}
+
+function AI.evaluate(state)
+    local total=#state.scores
+    local wins=0
+    local errors={baseline=0,bayes=0,logistic=0}
+    for _,row in ipairs(state.scores) do
+        wins=wins+row.y
+        for _,key in ipairs(names) do
+            errors[key]=errors[key]+(row[key]-row.y)^2/total
+        end
+    end
+    local winner="baseline"
+    if total>=100 and wins>=15 and total-wins>=15 then
+        for _,key in ipairs(names) do
+            if errors[key]+.01<=errors.baseline and errors[key]<errors[winner] then winner=key end
+        end
+    end
+    state.winner=winner
+    return errors,wins
+end
+
+function AI.active(state)
+    return not G.db.shadowOnly and state.winner or "baseline"
+end
+
+-- Freeze all estimates when deciding where to send the player. Never
+-- substitute a prediction made after the player has arrived for this score.
+function AI.commit(nav,target,prediction)
+    if nav.target~=target or not nav.decision then
+        nav.decision=target and {at=GetTime(),prediction=prediction} or nil
+    end
+end
+
+function AI.learn(map,n,v,p,near)
+    local state=AI.state(map,n.kind)
+    local x,key,miss=AI.features(n,v.at,v.hour,v.day,near,p)
+    local before=AI.predict(state,x,key,p)
+    local y=v.ok and 1 or 0
+    v.sinceEmpty=miss
+    v.itemPrice=n.id and G.estimate(n.id) or nil
+    v.predictions=before
+    local nav=G.nav
+    local decision=nav and nav.decision
+    if decision and not nav.paused and nav.map==map and nav.target==n and decision.prediction then
+        local chosen=decision.prediction
+        nav.decision=nil
+        v.travel=math.floor(math.max(0,GetTime()-decision.at)+.5)
+        v.routed=true
+        v.predictions=chosen
+        v.forecast=chosen[chosen.active]
+        local scores=state.scores
+        if #scores>=250 then table.remove(scores,1) end
+        scores[#scores+1]={baseline=chosen.baseline,bayes=chosen.bayes,logistic=chosen.logistic,y=y}
+        state.checked=state.checked+1
+        AI.evaluate(state)
+    end
+    AI.train(state,x,key,before.logistic,y)
+    if not v.ok then n.lastEmpty=v.at end
+end
+
+function AI.export(map,kind)
+    local rows={"map,kind,x_pct,y_pct,item,epoch,day,period,source,found,qty,price_copper,harvest_age,empty_age,nearby,routed,travel_seconds,baseline,bayesian,logistic,active"}
+    local function prob(p) return p and string.format("%.6f",p) or "" end
+    for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
+        if kind==n.kind then
+            for _,v in ipairs(n.visits or {}) do
+                local a=v.predictions or {}
+                rows[#rows+1]=table.concat({map,kind,string.format("%.3f",100*n.x),string.format("%.3f",100*n.y),
+                    v.id or "",v.at,v.day,v.hour,v.source,v.ok and 1 or 0,v.qty or "",v.itemPrice or "",
+                    v.age or "",v.sinceEmpty or "",v.near and 1 or 0,v.routed and 1 or 0,v.travel or "",
+                    prob(a.baseline),prob(a.bayes),prob(a.logistic),a.active or ""},",")
+            end
+        end
+    end
+    return rows
+end

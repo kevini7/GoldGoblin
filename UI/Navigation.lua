@@ -53,7 +53,7 @@ button(104,205,93,"Empty",function() G.advance("Empty") end)
 local pause=button(104,234,93,"Pause",function()
     local nav=G.nav
     nav.paused=not nav.paused
-    if not nav.paused then G.replan(nav) end
+    if nav.paused then nav.decision=nil else G.replan(nav) end
 end)
 button(7,263,55,"Size",function()
     local s=G.db.hudScale or 1

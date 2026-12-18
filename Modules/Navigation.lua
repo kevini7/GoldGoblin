@@ -41,7 +41,8 @@ end
 function G.replan(nav)
     local map,x,y=G.position()
     if map~=nav.map then return end
-    local route,count,earliest=G.route(map,x,y,nav.filter,nav.skip,1)
+    local route,count,earliest,plan=G.route(map,x,y,nav.filter,nav.skip,1)
+    G.AI.commit(nav,route[1],plan.estimates)
     nav.target,nav.retry,nav.alerted=route[1],earliest,nil
     nav.checked=GetTime()
     return count>0
