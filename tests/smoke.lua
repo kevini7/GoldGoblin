@@ -233,6 +233,14 @@ assert(v==279 and n==1 and G.estimate(clam)==25)
 assert(G.lootRows(G.current)[1].id==herb)
 assert(G.itemLabel(herb):find("|cff1eff00Test Herb",1,true))
 assert(#G.catalog("TeSt HeRb")==1 and #G.catalog("900002")==1)
+do
+    local g,s,c=G.coin("Gold"),G.coin("Silver"),G.coin("Copper")
+    assert(G.money(0)=="0"..c and G.money(5)=="5"..c)
+    assert(G.money(2055)=="20"..s.." 55"..c)
+    assert(G.money(99.5)=="1"..s.." 00"..c)
+    assert(G.money(9999.5)=="1"..g.." 00"..s.." 00"..c)
+    assert(G.rate(55,3600)=="55"..c)
+end
 local cash=G.money(12345)
 for _,metal in ipairs({"Gold","Silver","Copper"}) do assert(cash:find(G.coin(metal),1,true)) end
 SlashCmdList.GOLDGOBLIN("cut 0")

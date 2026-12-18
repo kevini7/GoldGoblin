@@ -1,4 +1,6 @@
-# Gold Goblin 1.4.0 beta 4
+# Gold Goblin 1.4.0 beta 5
+
+All coin displays hide leading zero denominations. Zero shows as 0 copper.
 
 ## Goblin Vision
 
