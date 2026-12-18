@@ -25,6 +25,7 @@ local function publish(batch,source,supply)
             count=count+1
         end
     end
+    G.record("Prices",source,"updated",count)
     G.marketStatus=source.." • "..count.." prices read at "..date("%H:%M",stamp)
     if G.frame:IsShown() then G.draw() end
 end
@@ -97,6 +98,11 @@ local function readChunk(a)
     end
     scan.index=last+1
     if scan.index>=scan.size then
+        if G.debugging() then
+            G.record("Scan complete",scan.source,"listings",scan.size,"priced",scan.count,
+                "elapsed_ms",math.floor((GetTime()-scan.started)*1000),
+                "fps",GetFramerate and math.floor(GetFramerate()) or "-")
+        end
         local batch,source,supply=scan.batch,scan.source,scan.supply
         scan=nil
         if next(batch) then
@@ -124,22 +130,26 @@ function G.scanNow()
         update("Full scan unavailable. Search the AH to capture prices.")
         return
     end
+    G.record("Scan requested")
     G.waiting=time()
     update("Requesting AH scan. Keep the auction house open.")
     local ok,result=pcall(a.ReplicateItems)
     if not ok or result==false then
         G.waiting=nil
+        G.logError("Scan request",result)
         update("Scan request failed. Search the AH or retry manually.")
         print("Gold Goblin • Request failed: "..tostring(result))
     end
 end
 local function beginScan(n,source)
-    scan={source=source or "Scan",supply={},index=0,size=n,batch={},count=0}
+    G.record("Reading",source or "Scan",n)
+    scan={started=GetTime(),source=source or "Scan",supply={},index=0,size=n,batch={},count=0}
     update(progress())
 end
 function G.auctionEvent(event,arg)
     local a=C_AuctionHouse or {}
     if event=="AUCTION_HOUSE_CLOSED" then
+        if scan or G.waiting then G.record("Scan cancelled",scan and scan.index or 0) end
         opened,G.waiting,scan=nil,nil,nil
         update("Open the AH for automatic pricing.")
     elseif event=="AUCTION_HOUSE_SHOW" then
@@ -157,23 +167,27 @@ function G.auctionEvent(event,arg)
         end
     elseif event=="AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" and a.GetBrowseResults then
         local ok,err=pcall(browse,a)
-        if not ok then print("Gold Goblin • "..tostring(err)) end
+        if not ok then G.logError("Browse",err) print("Gold Goblin • "..tostring(err)) end
     elseif event=="COMMODITY_SEARCH_RESULTS_UPDATED" and a.GetCommoditySearchResultInfo then
-        pcall(commodity,a,arg)
+        local ok,err=pcall(commodity,a,arg)
+        if not ok then G.logError("commodity",err) end
     elseif event=="ITEM_SEARCH_RESULTS_UPDATED" and a.GetItemSearchResultInfo then
-        pcall(items,a,arg)
+        local ok,err=pcall(items,a,arg)
+        if not ok then G.logError("items",err) end
     end
 end
 function G.auctionTick()
     if scan then
         local ok,err=pcall(readChunk,C_AuctionHouse)
         if not ok then
+            G.logError("Read scan",err)
             scan=nil
             G.marketStatus="Scan error: "..tostring(err)
             print("Gold Goblin • "..G.marketStatus)
         end
     elseif G.waiting and time()-G.waiting>45 then
         G.waiting=nil
+        G.record("Scan timeout")
         update("No scan response. Retry manually or use /gg cached.")
     end
 end

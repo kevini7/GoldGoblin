@@ -1,4 +1,10 @@
-# Gold Goblin 1.4.0 beta 2
+# Gold Goblin 1.4.0 beta 3
+
+## Developer Mode
+
+In Settings, open Developer Mode and turn logging on before reproducing an issue. Export diagnostics refreshes the preview and selects the report. Copy with Ctrl+C, inspect it and paste it into a bug report. Nothing is uploaded automatically. Back returns to Settings.
+
+Logging defaults to off. The latest 150 entries are shared across characters and saved locally by WoW at logout or reload. Turning logging off retains existing entries. Clear log and confirm to erase only the diagnostic entries. The report includes times, zones, item IDs, quantities, prices in copper, fee and valuation decisions, session totals, auction results, scan elapsed time and a frame-rate sample when available. Lua error summaries cover instrumented event and auction paths only. The report omits player names, raw messages and full error text.
 ## Beta 2 changes
 
 - Click a table heading to sort, click again to reverse, or use the mouse wheel to turn pages. Prices has a Show button that cycles through all, live AH, stale, missing, manual and cached quotes. Combine it with the search field.

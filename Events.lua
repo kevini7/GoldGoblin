@@ -1,10 +1,11 @@
 local G=GoldGoblin
 local events=CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
-events:SetScript("OnEvent",function(self,event,msg)
+events:SetScript("OnEvent",G.guarded("Event",function(self,event,msg)
     if event=="ADDON_LOADED" then
         if msg~="GoldGoblin" then return end
         G.load()
+        G.record("Addon loaded","fee%",G.db.cut or 5)
         G.mapButton()
         G.installTips()
         self:UnregisterEvent(event)
@@ -15,14 +16,14 @@ events:SetScript("OnEvent",function(self,event,msg)
             local ok,result=pcall(self.RegisterEvent,self,e)
             if e=="REPLICATE_ITEM_LIST_UPDATE" then G.replicationEvent=ok and result~=false end
         end
-        self:SetScript("OnUpdate",G.auctionTick)
+        self:SetScript("OnUpdate",G.guarded("Auction tick",G.auctionTick))
         print("Gold Goblin loaded. Type /gg to open.")
     elseif event=="CHAT_MSG_LOOT" then G.loot(msg)
     elseif event=="CHAT_MSG_MONEY" then G.cash(msg)
     elseif event=="PLAYER_LOGOUT" then G.finish()
     elseif event=="ZONE_CHANGED" or event=="ZONE_CHANGED_NEW_AREA" then G.tick()
     else G.auctionEvent(event,msg) end
-end)
+end))
 SLASH_GOLDGOBLIN1="/gg"
 SLASH_GOLDGOBLIN2="/goldgoblin"
 SlashCmdList.GOLDGOBLIN=function(msg)
