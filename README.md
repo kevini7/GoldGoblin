@@ -1,4 +1,19 @@
-# Gold Goblin 1.5.0 beta 2
+# Gold Goblin 1.5.0 beta 3
+
+## First visit to a zone
+
+1. Open Goblin Vision outdoors. On an empty map it tries a compatible loaded GatherMate2 database once per map entry in this panel. Select Herbs or Ore to focus the route.
+2. If you need candidates, open Insights and click **Starter**. This optional import considers the nearest 200 matching Classic records within the map bounds. Coordinate projection requires player world position and map dimensions on Kalimdor or Eastern Kingdoms. Zone rectangles overlap and Forever spawns can differ. Asterisks indicate unconfirmed locations. Use CSV or manual marks if projection is unavailable.
+3. Go Back and click **Start Discovery**. This appears below 50% checked coverage or while Discovery is selected. It sets the account route preference and starts navigation. Choose another mode in Insights → Intelligence when done. Coverage measures checked locations among known spots, not the proportion of all possible spawns.
+4. Gather or use Found, record confirmed misses with Empty, and Skip unchecked sites. **Share** replaces the Insights text box with confirmed coordinates for the selected filter. Copy manually for another player's CSV import. No automatic transmission or sharing of character or visit history.
+
+### Forecasts and route results
+
+Recorded routed checks supply a profession-wide rate, then a resource rate from other zones, then local profession and resource rates. Each step uses the previous rate as a prior. This correction fades as node visits accumulate. Recent nearby harvests reduce estimates and repeated observations for specific neighbor pairs also inform the node baseline. Return checks are grouped into three-minute intervals. Three or more mostly unsuccessful checks just after the normal wait can extend it by up to 90 seconds within the existing cap.
+
+Each model receives a bounded correction for past overprediction or underprediction. Six consecutive misses within ten minutes temporarily reduce estimates by 15%. A dry streak cannot establish player competition. Route results shows retained routed finds, elapsed time to empty stops, nearby outcomes and ranking AUC. AUC measures how often a find scored above a miss, counting ties as half. An undefined score appears as a dash. The last 250 scored stops can include predictions made by older versions.
+
+The separate Classic starter dataset in Data/Starter.lua is derived from the Classic DB Project under GPLv3. See Data/AUTHORS, Data/COPYRIGHT.md and Data/LICENSE.md. The data file identifies the original version and regeneration command. The package includes scripts/starter.py for reproducibility. WoW does not execute that script.
 
 ## Goblin Intelligence
 
@@ -13,9 +28,9 @@ The Bayesian model combines the baseline with a zone prior and outcomes for simi
 
 **Always Learn** defaults on. With Auto mark enabled, a recognized gathering cast and matching loot can teach the model outside a session, even with the window closed. This adds no session income. Paused sessions suspend automatic marking. Explicit navigation confirmations remain independent. **Resource stats** shows found counts and visits by item for this map and across maps. The Bayesian estimate borrows evidence for the same resource from other zones, with less influence as local samples accumulate.
 
-**Route** cycles through Profit (expected value and travel time), Balanced (up to 30% extra ranking weight for uncertain, rarely checked locations) and Research (stronger exploration with less emphasis on price). New installs start on Balanced. An explicit older Explore off setting maps to Profit. Changes apply at the next route decision. Research can reduce earnings. No mode detects live spawns.
+**Route** cycles through Profit (expected value and travel time), Balanced (up to 30% extra ranking weight for uncertain, rarely checked locations) Research (stronger exploration with less emphasis on price) and Discovery (prioritize unchecked spots). New installs start on Balanced. An explicit older Explore off setting maps to Profit. Changes apply at the next route decision. Research can reduce earnings. No mode detects live spawns.
 
-**Model: Auto** compares mean squared probability errors over the latest 250 routed checks per map and profession. The best challenger needs an advantage of at least 0.010 over baseline. Its weight rises to 15%, 35% and 100% at 25, 50 and 100 checks respectively, requiring at least 5, 10 and 15 of each outcome. Baseline supplies the remaining weight. The bar shows progress to 100 checks. Remaining counts are minimums, and eligibility can drop as old checks leave the window. **Model: Baseline** keeps learning with zero challenger weight.
+**Model: Auto** compares mean squared probability errors over the latest 250 routed checks per map and profession. The best challenger needs an advantage of at least 0.010 over baseline and a ranking AUC above both the baseline and 0.5. Its weight rises to 15%, 35% and 100% at 25, 50 and 100 checks respectively, requiring at least 5, 10 and 15 of each outcome. Baseline supplies the remaining weight. The bar shows progress to 100 checks. Remaining counts are minimums, and eligibility can drop as old checks leave the window. **Model: Baseline** keeps learning with zero challenger weight.
 
 **Export training CSV** selects one page of up to 100 retained observations for copying with Ctrl+C. Next page selects the next set with the column header repeated. Rows are grouped by spot and limited to the last 60 visits per spot. Older rows may have blank fields. Timestamps and coordinates are included. Periods 0–5 represent four-hour windows starting at local midnight. Day 1 is Sunday. For routed checks the three probabilities are the original route estimates. Other observations contain pre-update estimates at visit time. No export is sent automatically.
 
@@ -31,7 +46,7 @@ Route estimates multiply expected quantity by the current estimated unit value a
 
 ## Optional location imports
 
-In Insights, import from a loaded GatherMate2 addon with compatible Classic node IDs and zone maps. Import GatherMate2_Data into GatherMate2 first if you use it. Alternatively paste CSV rows from a source you can use, one per line, e.g. `1437,3356,23.37,48.58` for Wetlands, Kingsblood and percentage coordinates. Only supported Classic herb and ore IDs in the current map are accepted. Each click adds up to 500 unique spots. No third-party locations are bundled. Imported spots are faded and marked with an asterisk until confirmed. They receive a routing discount and never seed successful visits.
+In Insights, import from a loaded GatherMate2 addon with compatible Classic node IDs and zone maps. Import GatherMate2_Data into GatherMate2 first if you use it. Alternatively paste CSV rows from a source you can use, one per line, e.g. `1437,3356,23.37,48.58` for Wetlands, Kingsblood and percentage coordinates. Only supported Classic herb and ore IDs in the current map are accepted. Each click adds up to 500 unique spots. Imported spots are faded and marked with an asterisk until confirmed. They receive a routing discount and never seed successful visits.
 
 ## Farming circuits
 

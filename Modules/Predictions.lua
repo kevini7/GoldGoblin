@@ -12,7 +12,17 @@ local function median(values)
     return (values[math.ceil(i)]+values[floor(i)+1])/2
 end
 function G.waitFor(n)
-    return max(120,min(n.medianReturn or n.repeatTime or 300,900))
+    local interval=n.medianReturn or n.repeatTime or 300
+    -- Late misses are weak evidence only. Never infer an exact spawn time.
+    local checks,misses=0,0
+    for _,v in ipairs(n.visits or {}) do
+        if v.routed and v.age and v.age>=interval and v.age<interval+180 then
+            checks=checks+1
+            if not v.ok then misses=misses+1 end
+        end
+    end
+    if checks>=3 then interval=interval+max(0,180*(misses/checks-.5)) end
+    return max(120,min(interval,900))
 end
 local function ageBand(age)
     if not age or age>3600 then return 4 end
@@ -94,6 +104,7 @@ function G.observe(map,n,result,quantity,now)
     G.AI.learn(map,n,v,p,near)
     if #visits>=60 then table.remove(visits,1) end
     visits[#visits+1]=v
+    G.AI.invalidate()
     local returns={}
     for _,entry in ipairs(visits) do
         if entry.source=="Gather" and entry.age and entry.age>=60 and entry.age<=3600 then
@@ -119,6 +130,7 @@ function G.model(map)
         local state=G.AI.state(map,n.kind)
         local x,key=G.AI.features(n,now,hour,day,near,p)
         local estimates=G.AI.predict(state,x,key,p,n.id)
+        G.AI.adjust(map,n,now,near,count,estimates)
         estimates.active=G.AI.active(state)
         p=G.AI.blend(state,estimates)
         if n.id and prices[n.id]==nil then prices[n.id]=G.estimate(n.id) or false end

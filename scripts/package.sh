@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 zipfile="GoldGoblin-$version.zip"
 "$lua_bin" tests/smoke.lua
-git archive --format=zip --prefix=GoldGoblin/ -o "$tmp/$zipfile" HEAD -- GoldGoblin.toc README.md '*.lua' ':!tests' ':!scripts'
+git archive --format=zip --prefix=GoldGoblin/ -o "$tmp/$zipfile" HEAD -- GoldGoblin.toc README.md Data scripts/starter.py '*.lua' ':!tests'
 unzip -q "$tmp/$zipfile" -d "$tmp"
 cmp GoldGoblin.toc "$tmp/GoldGoblin/GoldGoblin.toc"
 tests="$PWD/tests/smoke.lua"

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Gold Goblin
 ## Notes: Personal farming sessions and account-wide zone comparisons
-## Version: 1.5.0-beta2
+## Version: 1.5.0-beta3
 ## SavedVariables: GoldGoblinDB
 Core.lua
 Database.lua
@@ -14,6 +14,8 @@ AI/Models.lua
 AI/Evaluation.lua
 AI/History.lua
 Modules/Predictions.lua
+Data/Starter.lua
+AI/Discovery.lua
 Modules/Imports.lua
 Modules/Vision.lua
 Modules/Navigation.lua

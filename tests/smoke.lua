@@ -741,6 +741,8 @@ do
     buttons["Route: Balanced"]:OnClick()
     assert(AI.routeValue(100,0,.5)>AI.routeValue(100,50,.5))
     buttons["Route: Research"]:OnClick()
+    assert(G.db.routeMode=="Discovery")
+    buttons["Route: Discovery"]:OnClick()
     assert(G.db.routeMode=="Profit")
 
     -- Learn a synthetic correlation, then reverse it and check recovery.
@@ -824,3 +826,57 @@ do
     assert(not G.current and #G.db.history==sessions and AI.export(1437,"Herb")[2]:match(",0,1$"))
 end
 print("Replay, shared resource priors, outcome balance and background learning passed")
+
+do
+    local AI=G.AI
+    local s={scores={}}
+    for i=1,42 do
+        s.scores[i]={y=i<=5 and 1 or 0,baseline=i<=5 and .6 or .5,
+            logistic=i<=5 and .11 or .12,bayes=.5}
+    end
+    local errors=AI.evaluate(s)
+    assert(errors.logistic<errors.baseline and s.winner=="baseline")
+    assert(s.auc.baseline==1 and s.auc.logistic==0 and s.auc.bayes==.5)
+    assert(s.correction.baseline<0)
+    local map=1437
+    G.db.nodes={[map]={}}
+    G.db.learning={}
+    G.nav=nil
+    AI.invalidate()
+    assert(G.importStarter(map,"Herb"):find("No Classic"))
+    local starter=G.starter
+    assert(#starter[0]>10000 and #starter[1]>10000)
+    G.starter={[0]="3356 -3100 -1100\n3356 -3100 -1100\n2770 -3000 -1050"}
+    UnitPosition=function() return -3000,-1000,0,0 end
+    assert(G.importStarter(map,"Herb"):find("Added 1"))
+    assert(G.importStarter(map,"Herb"):find("Added 0"))
+    local n=G.db.nodes[map][1]
+    assert(n.imported=="Classic" and not n.verified and not n.visits)
+    assert(math.abs(n.x-x-.1)<.0001 and math.abs(n.y-.72)<.0001)
+    assert(G.shareSpots(map,"All")=="")
+    local other={kind="Herb",visits={}}
+    G.db.nodes[999]={other}
+    for i=1,10 do
+        other.visits[i]={routed=true,ok=false,id=3356,at=time()-i,travel=10,age=350}
+    end
+    AI.invalidate()
+    local p=G.model(map)(n)
+    assert(p<.5 and G.waitFor(other)>300)
+    local h,dry=AI.conditions(999,"Herb",time())
+    assert(dry and h.missTime==100 and not select(2,AI.conditions(map,"Herb",time())))
+    local e={baseline=.5,bayes=.5,logistic=.5}
+    AI.adjust(map,n,time(),"other",0,e)
+    assert(e.baseline<p)
+    buttons["Goblin Vision"]:OnClick()
+    buttons["Start Discovery"]:OnClick()
+    assert(G.nav.target==n and G.db.routeMode=="Discovery")
+    G.observe(map,n,"Found")
+    assert(G.shareSpots(map,"Herb"):find("1437,3356"))
+    local k,v,c=G.discoveryStats(map,"All")
+    assert(k==1 and v==1 and c==100)
+    buttons.Intelligence:OnClick()
+    buttons["Route results"]:OnClick()
+    assert(inputs[8]:GetText():find("Ranking AUC"))
+    G.starter=starter
+end
+print("Discovery, starter projection, cross-zone transfer, ranking and dry streaks passed")

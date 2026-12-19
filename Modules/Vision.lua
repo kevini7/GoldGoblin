@@ -154,7 +154,12 @@ function G.route(map,x,y,filter,skip,limit)
                 end
                 if n.imported and not n.verified then value=value*.65 end
                 -- Exploration changes ranking only.
-                value=G.AI.routeValue(value,samples,p)
+                if G.db.routeMode=="Discovery" then
+                    -- Short routes through unchecked spots, with a modest price preference.
+                    value=(samples==0 and 5 or 1/math.sqrt(samples))*(1+math.log(1+value))*p
+                else
+                    value=G.AI.routeValue(value,samples,p)
+                end
                 pool[#pool+1]={node=n,value=value,expected=expected,estimates=estimates}
             elseif not earliest or ready<earliest then earliest=ready end
         end

@@ -7,11 +7,35 @@ local stages={{25,5,.15},{50,10,.35},{100,15,1}}
 function AI.evaluate(state)
     local total=#state.scores
     local wins=0
+    state.correction={}
     local errors={baseline=0,bayes=0,logistic=0}
     for _,row in ipairs(state.scores) do
         wins=wins+row.y
         for _,key in ipairs(names) do
+            state.correction[key]=(state.correction[key] or 0)+(row.y-row[key])/(total+25)
             errors[key]=errors[key]+(row[key]-row.y)^2/total
+        end
+    end
+    -- Pairwise ranking with half credit for ties, bounded to 250 checks.
+    state.auc={}
+    if wins>0 and wins<total then
+        for _,key in ipairs(names) do
+            local sorted={}
+            for i,row in ipairs(state.scores) do sorted[i]=row end
+            table.sort(sorted,function(a,b) return a[key]<b[key] end)
+            local points,miss,i=0,0,1
+            while i<=total do
+                local j,hits=i,0
+                while j<=total and sorted[j][key]==sorted[i][key] do
+                    hits=hits+sorted[j].y
+                    j=j+1
+                end
+                local ties=j-i-hits
+                points=points+hits*(miss+ties/2)
+                miss=miss+ties
+                i=j
+            end
+            state.auc[key]=points/(wins*(total-wins))
         end
     end
     local winner="baseline"
@@ -28,7 +52,7 @@ function AI.evaluate(state)
     end
     if state.influence>0 then
         for _,key in ipairs(names) do
-            if errors[key]+.01<=errors.baseline and errors[key]<errors[winner] then winner=key end
+            if errors[key]+.01<=errors.baseline and state.auc[key]>math.max(.5,state.auc.baseline) and errors[key]<errors[winner] then winner=key end
         end
     end
     state.winner=winner

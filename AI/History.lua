@@ -30,6 +30,7 @@ local function replay(map,rows)
 end
 
 function AI.initialize()
+    AI.invalidate()
     local db=G.db
     if not db.routeMode then
         db.routeMode=db.explore==false and "Profit" or "Balanced"
