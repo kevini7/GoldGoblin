@@ -97,8 +97,9 @@ function G.observe(map,n,result,quantity,now)
     local near=neighbour(map,n,now)
     local p,count=G.predict(n,now,near)
     local hour,day=slot(now)
-    local age=n.harvest and now-n.harvest
-    local v={at=now,background=result=="Gather" and not G.current or nil,source=result,id=n.id,qty=quantity,ok=result~="Empty",
+    local afterTaken=n.takenAt and (not prev or n.takenAt>prev.at)
+    local age=n.harvest and (not n.takenAt or n.harvest>n.takenAt) and now-n.harvest or nil
+    local v={at=now,afterTaken=afterTaken,background=result=="Gather" and not G.current or nil,source=result,id=n.id,qty=quantity,ok=result~="Empty",
         hour=hour,day=day,band=ageBand(age),age=age,near=near,
         forecast=count>=3 and p or nil}
     G.AI.learn(map,n,v,p,near)
@@ -107,7 +108,7 @@ function G.observe(map,n,result,quantity,now)
     G.AI.invalidate()
     local returns={}
     for _,entry in ipairs(visits) do
-        if entry.source=="Gather" and entry.age and entry.age>=60 and entry.age<=3600 then
+        if entry.source=="Gather" and not entry.afterTaken and entry.age and entry.age>=60 and entry.age<=3600 then
             returns[#returns+1]=entry.age
         end
     end
@@ -136,7 +137,9 @@ function G.model(map)
         if n.id and prices[n.id]==nil then prices[n.id]=G.estimate(n.id) or false end
         local price=prices[n.id]
         local qty=(n.hits or 0)>0 and n.units/n.hits or 1
-        return p,count,price and price*qty*p or nil,linked,estimates
+        local bonus=G.bonusValue(n.id)
+        local value=(price or 0)*qty+bonus
+        return p,count,(price or bonus>0) and value*p or nil,linked,estimates
     end
 end
 

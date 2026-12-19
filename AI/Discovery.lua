@@ -40,6 +40,7 @@ local function history(map,kind)
         end
     end
     table.sort(h.recent,function(a,b) return a.at>b.at end)
+    h.recovery=G.recoveryHistory(G.db.nodes and G.db.nodes[map] or {},kind)
     cache[key]=h
     return h
 end
@@ -68,21 +69,24 @@ function AI.adjust(map,n,now,near,count,estimates)
     -- Replace the neutral prior more strongly when the node is unfamiliar.
     local weight=4/(6+count)
     local factor=1
-    if near then
+    if near and h.here.near and h.here.near.total>=5 and rate(h.here.near,zone,8)<zone then
         local recent=rate(h.here.near,rate(h.other.near,zone,10),8)
-        factor=math.max(.55,math.min(.9,recent/math.max(.05,zone)))
+        factor=math.max(.55,math.min(1,recent/math.max(.05,zone)))
     end
-    if n.harvest and now>=n.harvest and now-n.harvest<=900 then
-        local k="return"..math.floor((now-n.harvest)/180)
+    local depleted=math.max(n.harvest or 0,n.takenAt or 0)
+    if depleted>0 and now>=depleted and now-depleted<=900 then
+        local k="return"..math.floor((now-depleted)/180)
         local recovery=rate(h.here[k],rate(h.other[k],zone,12),8)
         factor=factor*math.max(.65,math.min(1.15,recovery/math.max(.05,zone)))
     end
     if dry then factor=factor*.85 end
     local state=AI.state(map,n.kind)
+    local miss=G.recentMiss(n)
     local correction=state.correction or {}
     for _,key in ipairs({"baseline","bayes","logistic"}) do
         local raw=estimates[key]
         estimates[key]=math.min(.99,math.max(.01,(raw*(1-weight)+prior*weight+math.max(-.15,math.min(.15,correction[key] or 0))*.5)*factor))
+        if miss then estimates[key]=G.recoveryChance(h.recovery,now-miss,estimates[key]) end
     end
 end
 

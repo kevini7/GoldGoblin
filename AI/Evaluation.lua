@@ -109,7 +109,7 @@ function AI.learn(map,n,v,p,near)
 end
 
 function AI.export(map,kind)
-    local rows={"map,kind,x_pct,y_pct,item,epoch,day,period,source,found,qty,price_copper,harvest_age,empty_age,nearby,routed,travel_seconds,baseline,bayesian,logistic,active,influence,blended,replayed,background"}
+    local rows={"map,kind,x_pct,y_pct,item,epoch,day,period,source,found,qty,price_copper,harvest_age,empty_age,nearby,routed,travel_seconds,baseline,bayesian,logistic,active,influence,blended,after_taken,replayed,background"}
     local function prob(p) return p and string.format("%.6f",p) or "" end
     for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
         if kind==n.kind then
@@ -118,7 +118,7 @@ function AI.export(map,kind)
                 rows[#rows+1]=table.concat({map,kind,string.format("%.3f",100*n.x),string.format("%.3f",100*n.y),
                     v.id or "",v.at,v.day,v.hour,v.source,v.ok and 1 or 0,v.qty or "",v.itemPrice or "",
                     v.age or "",v.sinceEmpty or "",v.near and 1 or 0,v.routed and 1 or 0,v.travel or "",
-                    prob(a.baseline),prob(a.bayes),prob(a.logistic),a.active or "",prob(a.influence),prob(a.blended),v.replayed and 1 or 0,v.background and 1 or 0},",")
+                    prob(a.baseline),prob(a.bayes),prob(a.logistic),a.active or "",prob(a.influence),prob(a.blended),v.afterTaken and 1 or 0,v.replayed and 1 or 0,v.background and 1 or 0},",")
             end
         end
     end

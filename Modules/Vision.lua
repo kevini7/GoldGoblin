@@ -1,5 +1,5 @@
 local G=GoldGoblin
-function G.resetCast() G.pendingGather=nil end
+function G.resetCast() G.pendingGather=nil G.bonusLink=nil end
 local function position()
     local map=C_Map.GetBestMapForUnit("player")
     local p=map and C_Map.GetPlayerMapPosition(map,"player")
@@ -51,12 +51,13 @@ function G.mark(kind,id,quantity)
         node.units=(node.units or 0)+(quantity or 1)
         if not node.harvest or now-node.harvest>=60 then
             node.hits=(node.hits or 0)+1
-            if node.harvest and now-node.harvest<=3600 then
+            if node.harvest and (not node.takenAt or node.takenAt<node.harvest) and now-node.harvest<=3600 then
                 node.repeatTime=math.min(node.repeatTime or math.huge,now-node.harvest)
             end
         end
         node.harvest=now
         node.emptyUntil=nil
+        node.takenUntil=nil
         G.visit(map,node,x,y)
     end
     G.record("Vision",kind,id or "manual",map,string.format("%.2f %.2f",100*x,100*y))
@@ -78,7 +79,7 @@ end
 function G.gatherCast(unit,spell)
     if unit~="player" or not G.canGather() then return end
     local kind=spells[spell]
-    if kind then G.pendingGather={session=G.current,kind=kind,at=GetTime()} end
+    if kind then G.bonusLink=nil G.pendingGather={session=G.current,kind=kind,at=GetTime()} end
 end
 function G.gatherLoot(id,quantity)
     local kind=ores[id] and "Ore" or herbs[id] and "Herb"
@@ -87,7 +88,9 @@ function G.gatherLoot(id,quantity)
         G.record("Vision","unmatched loot",id)
         return
     end
+    local bonus=G.pendingGather.bonus
     G.resetCast()
+    G.bonusSample(id,bonus)
     return G.mark(kind,id,quantity)
 end
 
@@ -95,7 +98,7 @@ end
 -- harvests start a wait. A short return is a proxy for availability.
 function G.readyAt(n)
     local interval=G.waitFor(n)
-    return math.max(n.foundUntil or 0,n.emptyUntil or 0,n.harvest and n.harvest+interval or 0)
+    return math.max(n.foundUntil or 0,n.emptyUntil or 0,n.takenUntil or 0,n.harvest and n.harvest+interval or 0)
 end
 
 -- Compare expected copper per second over two stops. Restrict the
@@ -159,6 +162,10 @@ function G.route(map,x,y,filter,skip,limit)
                     value=(samples==0 and 5 or 1/math.sqrt(samples))*(1+math.log(1+value))*p
                 else
                     value=G.AI.routeValue(value,samples,p)
+                end
+                local miss=G.recentMiss(n)
+                if miss and now-miss<=180 and ((n.x-x)*(w or 3000))^2+((n.y-y)*(h or 2000))^2<=120^2 then
+                    value=value*1.15
                 end
                 pool[#pool+1]={node=n,value=value,expected=expected,estimates=estimates}
             elseif not earliest or ready<earliest then earliest=ready end

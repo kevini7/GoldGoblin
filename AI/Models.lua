@@ -30,7 +30,9 @@ function AI.features(n,at,hour,day,near,base)
             if not visits[i].ok then empty=visits[i].at break end
         end
     end
-    local age=n.harvest and at-n.harvest
+    if empty and n.takenAt and empty<=n.takenAt then empty=nil end
+    local depleted=math.max(n.harvest or 0,n.takenAt or 0)
+    local age=depleted>0 and at-depleted or nil
     local miss=empty and at-empty
     local bucket=band(age).."/"..band(miss)..(near and "/near" or "/alone")
     local x={
