@@ -43,7 +43,14 @@ function G.createVision(parent)
         numbers[i]=label(0,0,15,"GameFontNormal")
         numbers[i]:SetText(tostring(i))
     end
-    label(20,359,530):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    Warm cells show gathers. * Unverified import.")
+    local refresh
+    label(20,353,372):SetText("|cff70ff97Herbs|r   |cffffbc52Ore|r   |cff65dcffYou|r    * Unverified import")
+    local competition=false
+    button(406,346,134,"Heat: Gathers",function(self)
+        competition=not competition
+        self:SetText(competition and "Heat: Taken" or "Heat: Gathers")
+        refresh()
+    end)
     local advice=label(20,379,385)
     local filter="All"
     local prepared
@@ -52,7 +59,6 @@ function G.createVision(parent)
         prepared=map
         if G.discoveryStats(map,"All")==0 then G.importSpots(map,nil) end
     end
-    local refresh
     local discover=button(406,373,134,"Start Discovery",function()
         G.db.routeMode="Discovery"
         refresh()
@@ -143,7 +149,7 @@ function G.createVision(parent)
         for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
             if filter=="All" or filter==n.kind then
                 local index=math.min(9,math.floor(n.x*10))+10*math.min(9,math.floor(n.y*10))
-                cells[index]=(cells[index] or 0)+(n.hits or 0)
+                cells[index]=(cells[index] or 0)+(competition and (n.takenCount or 0) or (n.hits or 0))
                 peak=math.max(peak,cells[index])
                 k=k+1
                 local t=pins[k] or p:CreateTexture(nil,"ARTWORK")
@@ -157,6 +163,7 @@ function G.createVision(parent)
         end
         for index,hits in pairs(cells) do
             if hits>0 then
+                heat[index]:SetColorTexture(1,competition and .1 or .49,.07)
                 heat[index]:SetAlpha(.09+.48*hits/peak)
                 heat[index]:Show()
             end

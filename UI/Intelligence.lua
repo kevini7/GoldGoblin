@@ -74,10 +74,21 @@ function G.createIntelligence(parent)
             return string.format("%d/%d (%.0f%%)",r.wins,r.total,100*r.wins/r.total)
         end
         for id,r in pairs(G.db.sharedResources[kind]) do
-            local name=G.db.names[id] or ("Item "..id)
+            G.info(id)
+            local name=G.db.names[id]
+            if not name or not name:find("%S") then name="Item "..id end
             lines[#lines+1]=name.."    "..rate(localStats[id]).."    |    "..rate(r)
         end
         table.sort(lines)
+        if kind=="Herb" then
+            for _,id in ipairs({785,2450}) do
+                local stat=G.db.secondary and G.db.secondary[id]
+                if stat then
+                    lines[#lines+1]=string.format("%s   Swiftthistle %d / %d gathers   +%s",
+                        id==785 and "Mageroyal" or "Briarthorn",stat.units,stat.checks,G.money(math.floor(G.bonusValue(id)+.5)))
+                end
+            end
+        end
         info:SetText("Found / visits     •     This zone   |   All zones     •     Includes incidental gathers")
         box:SetText(#lines>0 and table.concat(lines,"\n") or "No identified resources yet.")
         box:SetCursorPosition(0)
@@ -105,6 +116,13 @@ function G.createIntelligence(parent)
         box:SetText(string.format("%d/%d found   •   %.2f finds/min   •   Empty time %s\nNearby %d/%d   •   %s\nRanking AUC (higher is better)\nBase %s   Bayes %s   Logistic %s",
             wins,total,60*wins/math.max(1,h.travel),G.duration(h.missTime),near.wins,near.total,
             dry and "Dry streak - possible competition" or "No recent dry streak",auc("baseline"),auc("bayes"),auc("logistic")))
+        local recovery=h.recovery
+        local extra={string.format("Returns within 120s of Empty   %d",recovery.quick)}
+        for i,label in ipairs({"Under 1m","1-2m","2-5m","5-15m"}) do
+            local b=recovery.bins[i]
+            extra[#extra+1]=string.format("%s after Empty   %d/%d routed finds",label,b[1],b[2])
+        end
+        box:SetText(box:GetText().."\n"..table.concat(extra,"\n"))
         box:SetCursorPosition(0)
         box:ClearFocus()
     end)

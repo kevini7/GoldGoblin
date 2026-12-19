@@ -866,7 +866,13 @@ do
     assert(dry and h.missTime==100 and not select(2,AI.conditions(map,"Herb",time())))
     local e={baseline=.5,bayes=.5,logistic=.5}
     AI.adjust(map,n,time(),"other",0,e)
-    assert(e.baseline<p)
+    assert(e.baseline==p)
+    local localHistory=AI.conditions(map,"Herb",time())
+    localHistory.here.near={total=8,wins=0}
+    local penalized={baseline=.5,bayes=.5,logistic=.5}
+    AI.adjust(map,n,time(),"other",0,penalized)
+    assert(penalized.baseline<p)
+    AI.invalidate()
     buttons["Goblin Vision"]:OnClick()
     buttons["Start Discovery"]:OnClick()
     assert(G.nav.target==n and G.db.routeMode=="Discovery")
@@ -880,3 +886,67 @@ do
     G.starter=starter
 end
 print("Discovery, starter projection, cross-zone transfer, ranking and dry streaks passed")
+
+do
+    local function elapse(t) clock=clock+t now=now+t end
+    local n={x=x,y=.52,id=3357,kind="Herb",count=0}
+    G.db.nodes={[1437]={n}}
+    G.db.learning={}
+    G.AI.invalidate()
+    G.db.visionOff=false
+    G.db.alwaysLearn=true
+    assert(G.startRoute("Herb"))
+    G.advance("Empty")
+    assert(G.readyAt(n)==clock+75 and not G.nav.target)
+    elapse(27)
+    assert(G.mark("Herb",3357,5))
+    assert(n.visits[2].sinceEmpty==27 and not n.emptyUntil)
+    assert(n.visits[1].source=="Empty" and n.visits[2].source=="Gather")
+    local h=G.AI.conditions(1437,"Herb",clock)
+    assert(h.recovery.quick==1 and h.recovery.bins[1][2]==0)
+    elapse(301)
+    G.replan(G.nav)
+    G.advance("Empty")
+    assert(G.readyAt(n)==clock+30)
+    elapse(31)
+    G.replan(G.nav)
+    G.advance("Empty")
+    assert(G.readyAt(n)==clock+60)
+    h=G.AI.conditions(1437,"Herb",clock)
+    local chance=G.recoveryChance(h.recovery,31,.5)
+    assert(chance<.5 and math.abs(G.futureChance(h.recovery,31,chance,60)-.5)<.0001)
+    elapse(61)
+    G.replan(G.nav)
+    local checked=G.AI.state(1437,"Herb").checked
+    buttons.Taken:OnClick()
+    assert(n.takenCount==1 and not G.nav.target and not G.recentMiss(n))
+    assert(G.readyAt(n)==clock+G.waitFor(n) and #n.visits==4)
+    assert(G.AI.state(1437,"Herb").checked==checked)
+    buttons["Goblin Vision"]:OnClick()
+    buttons["Heat: Gathers"]:OnClick()
+    assert(buttons["Heat: Taken"])
+    elapse(90)
+    G.mark("Herb",3357,2)
+    assert(n.visits[5].afterTaken and not n.takenUntil)
+    G.nav=nil
+    G.db.secondary={}
+    G.price(2452,1000)
+    events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2366)
+    loot(2452,"Swiftthistle","x2")
+    loot(2450,"Briarthorn","x2")
+    assert(G.bonusValue(2450)==500)
+    events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2366)
+    loot(785,"Mageroyal","x2")
+    loot(2452,"Swiftthistle","x1")
+    assert(G.bonusValue(785)==250 and G.bonusValue(3357)==0)
+    events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2366)
+    loot(785,"Mageroyal","x2")
+    elapse(4)
+    loot(2452,"Swiftthistle","x1")
+    assert(G.bonusValue(785)==200 and not G.current)
+    G.db.names[2450]=""
+    buttons.Intelligence:OnClick()
+    buttons["Resource stats"]:OnClick()
+    assert(inputs[8]:GetText():find("Swiftthistle"))
+end
+print("Quick returns, adaptive delays, competition, forecast windows and secondary loot passed")

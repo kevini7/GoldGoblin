@@ -64,7 +64,7 @@ function G.advance(result)
     local n=nav.target
     local map,x,y=G.position()
     if map~=nav.map then return end
-    if result=="Empty" or result=="Found" then
+    if result=="Empty" or result=="Found" or result=="Taken" then
         local d=G.offset(map,x,y,n,0)
         if not d or d>30 then
             print("Gold Goblin • Move within 30 yards to report a stop, or use Skip.")
@@ -73,7 +73,9 @@ function G.advance(result)
         if result=="Empty" then
             G.observe(map,n,"Empty")
             n.misses=(n.misses or 0)+1
-            n.emptyUntil=time()+300
+            n.emptyUntil=time()+G.emptyDelay(n)
+        elseif result=="Taken" then
+            G.taken(n)
         else
             if nav.lastFound and GetTime()-nav.lastFound<2 then return end
             nav.lastFound=GetTime()

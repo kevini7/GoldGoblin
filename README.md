@@ -1,4 +1,13 @@
-# Gold Goblin 1.5.0 beta 3
+# Gold Goblin 1.5.0 beta 4
+
+## Reporting stops
+
+- **Empty** means you checked and found nothing. The usual first retry is 75 seconds. An earlier return within two minutes can shorten that to 30–75 seconds at the same spot. Repeated misses within ten minutes double the delay up to five minutes. Other active waits still apply. Ready spots within 120 yards of you get a 15% ranking boost for the first three minutes after a miss.
+- If a herb appears after Empty, gather it normally. The original miss stays recorded. The next visit provides an upper bound on when it returned. Intelligence → Route results includes quick returns and four follow-up intervals. Only routed follow-ups train the interval estimates, weighted against 12 prior observations. The HUD shows +30s and +60s estimates for recent misses with other conditions held fixed. Sparse data can give identical estimates.
+- **Taken** is for a harvest you saw another player complete within 30 yards of the target. It starts the normal depletion wait and advances the route without counting a find, miss or personal loot. The next observation is flagged after_taken in CSV. Toggle Heat in Goblin Vision to see lifetime witnessed harvest counts by grid cell. No other players are tracked automatically.
+- **Skip** leaves the outcome unknown. **Found** confirms availability when automatic gathering detection misses it.
+
+With Auto mark enabled, Gold Goblin learns Swiftthistle quantities for Briarthorn and Mageroyal separately. Matching uses the same gathering cast or bonus loot within three seconds after the primary item. Estimated route value includes the current Swiftthistle estimate times observed bonus units divided by gathers plus three to limit early overestimates. See Resource stats for the bonus. Session earnings still use actual loot only.
 
 ## First visit to a zone
 
@@ -9,7 +18,7 @@
 
 ### Forecasts and route results
 
-Recorded routed checks supply a profession-wide rate, then a resource rate from other zones, then local profession and resource rates. Each step uses the previous rate as a prior. This correction fades as node visits accumulate. Recent nearby harvests reduce estimates and repeated observations for specific neighbor pairs also inform the node baseline. Return checks are grouped into three-minute intervals. Three or more mostly unsuccessful checks just after the normal wait can extend it by up to 90 seconds within the existing cap.
+Recorded routed checks supply a profession-wide rate, then a resource rate from other zones, then local profession and resource rates. Each step uses the previous rate as a prior. This correction fades as node visits accumulate. Recent nearby harvests can reduce estimates after at least five local nearby checks with a lower observed rate and repeated observations for specific neighbor pairs also inform the node baseline. Return checks are grouped into three-minute intervals. Three or more mostly unsuccessful checks just after the normal wait can extend it by up to 90 seconds within the existing cap.
 
 Each model receives a bounded correction for past overprediction or underprediction. Six consecutive misses within ten minutes temporarily reduce estimates by 15%. A dry streak cannot establish player competition. Route results shows retained routed finds, elapsed time to empty stops, nearby outcomes and ranking AUC. AUC measures how often a find scored above a miss, counting ties as half. An undefined score appears as a dash. The last 250 scored stops can include predictions made by older versions.
 
@@ -60,7 +69,7 @@ Goblin Vision compares completed runs in the current zone using total estimated 
 
 Choose Show to filter herbs or ore, then Navigate. The five numbered spots preview a continuous route. The next target is recalculated after each gather, Skip or Empty. The ranking balances straight-line distance, estimated unit price, observed quantity and successful visits relative to reported misses. Unpriced and manual spots remain eligible.
 
-Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and excludes the spot for five minutes. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the median observed successful return (using a legacy interval until new observations exist), bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
+Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and temporarily delays revisiting the spot. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the median observed successful return (using a legacy interval until new observations exist), bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
 
 The arrow follows character facing and ignores terrain. Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Pause affects navigation only. X closes navigation without ending the farming session. Direct self loot matching the target within 20 yards advances navigation even outside a session. Use Found within 30 yards to confirm manually. It records a successful stop without adding items or money. Resume navigation first if paused.
 

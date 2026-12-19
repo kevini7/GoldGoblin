@@ -48,9 +48,10 @@ local function button(x,y,w,name,fn)
 end
 button(179,4,22,"X",function() G.nav=nil hud:Hide() end)
 button(7,205,93,"Found",function() G.advance("Found") end)
-button(7,234,93,"Skip",function() G.advance("Skip") end)
+button(7,234,62,"Taken",function() G.advance("Taken") end)
+button(70,234,60,"Skip",function() G.advance("Skip") end)
 button(104,205,93,"Empty",function() G.advance("Empty") end)
-local pause=button(104,234,93,"Pause",function()
+local pause=button(131,234,66,"Pause",function()
     local nav=G.nav
     nav.paused=not nav.paused
     if nav.paused then nav.decision=nil else G.replan(nav) end
@@ -102,6 +103,16 @@ local function forecast(map,n)
     local last=n.harvest and math.max(0,math.floor((time()-n.harvest)/60))
     lastText:SetText(n.imported and not n.verified and "Unverified import" or
         (last and ("Gathered "..last.."m ago") or "No gather time"))
+    local miss=G.recentMiss(n)
+    if miss and time()-miss<900 then
+        local h=G.AI.conditions(map,n.kind,time())
+        local function future(dt)
+            return math.floor(G.futureChance(h.recovery,time()-miss,chance,dt)*100+.5)
+        end
+        lastText:SetText(string.format("+30s %d%%   +60s %d%%",future(30),future(60)))
+    elseif n.takenAt and n.takenAt>(n.harvest or 0) then
+        lastText:SetText("Taken "..math.floor((time()-n.takenAt)/60).."m ago")
+    end
     valueText:SetText(value and ("Expected  "..G.money(value)) or "No price")
 end
 local function update()
