@@ -50,3 +50,19 @@ function G.sortRows(rows,column,desc)
         return x<y
     end)
 end
+
+function G.comparison(r)
+    if r.seconds<=0 then return "" end
+    for i=#G.db.history,1,-1 do
+        if G.db.history[i]==r then
+            for j=i-1,1,-1 do
+                local old=G.db.history[j]
+                if old.seconds>0 and old.value>0 and old.character==r.character and G.primary(old)==G.primary(r) then
+                    return string.format("   vs prior %+.1f%%",100*(r.value*old.seconds/(old.value*r.seconds)-1))
+                end
+            end
+            break
+        end
+    end
+    return ""
+end

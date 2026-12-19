@@ -14,7 +14,7 @@ local function noop() end
 local buttons,inputs={},{}
 local miniButtons={}
 function CreateFrame(kind,name,parent)
-    local w={GetFrameLevel=function() return 2 end,CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
+    local w={GetFrameLevel=function() return 2 end,CreateLine=CreateFrame,CreateTexture=CreateFrame,CreateFontString=CreateFrame,IsShown=function() return false end}
     if kind=="EditBox" then inputs[#inputs+1]=w end
     function w:SetText(t)
         self.text=t
@@ -233,6 +233,14 @@ assert(v==279 and n==1 and G.estimate(clam)==25)
 assert(G.lootRows(G.current)[1].id==herb)
 assert(G.itemLabel(herb):find("|cff1eff00Test Herb",1,true))
 assert(#G.catalog("TeSt HeRb")==1 and #G.catalog("900002")==1)
+do
+    local g,s,c=G.coin("Gold"),G.coin("Silver"),G.coin("Copper")
+    assert(G.money(0)=="0"..c and G.money(5)=="5"..c)
+    assert(G.money(2055)=="20"..s.." 55"..c)
+    assert(G.money(99.5)=="1"..s.." 00"..c)
+    assert(G.money(9999.5)=="1"..g.." 00"..s.." 00"..c)
+    assert(G.rate(55,3600)=="55"..c)
+end
 local cash=G.money(12345)
 for _,metal in ipairs({"Gold","Silver","Copper"}) do assert(cash:find(G.coin(metal),1,true)) end
 SlashCmdList.GOLDGOBLIN("cut 0")
@@ -384,8 +392,8 @@ buttons.Settings:OnClick()
 buttons["Developer Mode"]:OnClick()
 buttons["Logging: Off"]:OnClick()
 assert(G.debugging())
-for i=1,165 do G.record("Probe",i) end
-assert(#G.db.debugLog==150 and G.db.debugLog[1]:find("Probe 16$"))
+for i=1,2015 do G.record("Probe",i) end
+assert(#G.db.debugLog==2000 and G.db.debugLog[1]:find("Probe 16$"))
 G.start()
 loot(998877,"Never export raw chat","x3")
 G.cash("You loot 11 Copper")
@@ -410,7 +418,217 @@ G.record("Private")
 assert(G.report()==off)
 local count=#G.db.history
 buttons["Clear log"]:OnClick()
-assert(#G.db.debugLog==150)
+assert(#G.db.debugLog==2000)
 buttons["Confirm clear"]:OnClick()
 assert(#G.db.debugLog==0 and #G.db.history==count)
 print("Developer Mode export, privacy, cap and clearing passed")
+
+zone="Wetlands"
+G.start()
+buttons["Goblin Vision"]:OnClick()
+assert(not G.mark("Herb"))
+local x=.35
+C_Map={
+    GetBestMapForUnit=function() return 1437 end,
+    GetPlayerMapPosition=function() return {GetXY=function() return x,.52 end} end
+}
+G.setDeveloper(true)
+loot(3356,"Kingsblood","x2")
+assert(not G.db.nodes)
+events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2366)
+loot(3356,"Kingsblood","x2")
+local nodes=G.db.nodes[1437]
+assert(#nodes==1 and nodes[1].id==3356)
+assert(G.report():find("Vision Herb 3356 1437 35.00 52.00"))
+G.mark("Herb")
+assert(nodes[1].count==1)
+nodes[1].last=time()-600
+G.mark("Herb")
+assert(not nodes[1].repeatTime and nodes[1].count==2)
+nodes[1].harvest=time()-600
+G.mark("Herb",3356,2)
+assert(nodes[1].repeatTime>=600 and G.readyAt(nodes[1])>=time()+599)
+x=.7
+events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2575)
+loot(2770,"Copper Ore","x3")
+assert(#G.route(1437,x,.52,"All")==0)
+for _,n in ipairs(nodes) do n.harvest=time()-1800 end
+assert(#nodes==2 and G.route(1437,x,.52,"All")[1].kind=="Ore")
+assert(#G.route(1437,x,.52,"Herb")==1)
+buttons["Goblin Vision"]:OnClick()
+buttons["City pause: Off"]:OnClick()
+now=now+60
+zone="Stormwind City"
+events:OnEvent("ZONE_CHANGED_NEW_AREA")
+assert(not G.current.last)
+now=now+30
+G.cash("You loot 10 Copper")
+local cityRun=G.finish()
+assert(cityRun.travel==30 and cityRun.seconds==60 and cityRun.coins==0)
+local function run(copper)
+    zone="Test zone"
+    G.start()
+    now=now+60
+    G.cash("You loot "..copper.." Copper")
+    return G.finish()
+end
+run(20)
+assert(G.comparison(run(30)):find("+50.0%",1,true))
+print("Vision, city pause and hourly comparison passed")
+
+do
+    C_Map.GetMapWorldSize=function() return 1000,500 end
+    local east={x=.6,y=.5}
+    local d,right,up=G.offset(1437,.5,.5,east,0)
+    assert(math.abs(d-100)<.001 and right>99 and up==0)
+    d,right,up=G.offset(1437,.5,.5,east,math.pi/2)
+    assert(math.abs(right)<.001 and up< -99)
+    d,right,up=G.offset(1437,.5,.5,{x=.5,y=.4},math.pi/2)
+    assert(math.abs(d-50)<.001 and right>49 and math.abs(up)<.001)
+    assert(select(2,G.band(100))==.24 and select(2,G.band(50))==.5)
+    assert(select(2,G.band(15))==.88 and select(2,G.band(14))==1)
+    function GetPlayerFacing() return 0 end
+    local sounds=0
+    PlaySound=function() sounds=sounds+1 end
+    G.db.navSound=true
+    buttons.Navigate:OnClick()
+    assert(G.nav.target==nodes[2] and sounds==1)
+    G.hud:OnUpdate(.2)
+    assert(sounds==1)
+    buttons.Pause:OnClick()
+    G.visit(1437,nodes[2],x,.52)
+    assert(G.nav.stops==0 and G.nav.paused)
+    G.hud:OnUpdate(.2)
+    buttons.Resume:OnClick()
+    G.visit(1438,nodes[2],x,.52)
+    assert(G.nav.stops==0)
+    G.start()
+    events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2575)
+    loot(2770,"Copper Ore","x2")
+    assert(G.nav.stops==1 and G.nav.target==nodes[1])
+    G.finish()
+    buttons.Skip:OnClick()
+    G.hud:OnUpdate(.2)
+    assert(not G.nav.target and G.nav.retry and not nodes[1].misses)
+    G.nav.skip[nodes[1]]=time()-1
+    now=now+2
+    G.hud:OnUpdate(1)
+    assert(G.nav.target==nodes[1])
+    buttons.Empty:OnClick()
+    assert(not nodes[1].misses)
+    x=.35
+    buttons.Empty:OnClick()
+    assert(nodes[1].misses==1 and not G.nav.target)
+    x=.7
+    buttons.Size:OnClick()
+    buttons.Fade:OnClick()
+    assert(G.db.hudScale==1.2 and G.db.hudAlpha==.8)
+
+    local pins={}
+    local canvas={
+        GetWidth=function() return 200 end,GetHeight=function() return 200 end,
+        IsVisible=function() return true end,GetZoom=function() return 1 end,
+        CreateTexture=function()
+            local pin=CreateFrame("Texture")
+            function pin:SetPoint(_,_,_,px,py) self.x,self.y=px,py end
+            function pin:Hide() self.hidden=true end
+            function pin:Show() self.hidden=false end
+            pins[#pins+1]=pin
+            return pin
+        end
+    }
+    WorldMapFrame={GetCanvas=function() return canvas end,IsShown=function() return true end,
+        GetMapID=function() return 1437 end}
+    G.worldPins()
+    assert(#pins==2 and pins[1].x==70 and pins[1].y==-104)
+    Minimap=canvas
+    x=.60
+    G.miniPins()
+    assert(#pins==2)
+    G.db.miniPins=true
+    G.miniPins()
+    assert(#pins==3 and math.abs(pins[3].x-150)<.01)
+    GetCVar=function() return "1" end
+    GetPlayerFacing=function() return math.pi/2 end
+    G.miniPins()
+    assert(math.abs(pins[3].y+150)<.01)
+    G.db.visionFilter="Herb"
+    G.worldPins()
+    G.miniPins()
+    assert(pins[2].hidden and pins[3].hidden)
+    G.db.pinsOff=true
+    G.worldPins()
+    assert(pins[1].hidden)
+end
+print("Navigation, compass, route progression, sound and map pins passed")
+
+do
+    local spots={}
+    G.db.nodes[1437]=spots
+    for i=1,8 do spots[i]={x=.6+i*.01,y=.52,kind="Herb",count=1} end
+    spots[1].id=3356
+    spots[2].id=785
+    G.price(3356,1)
+    G.price(785,10000)
+    assert(G.startRoute("Herb"))
+    assert(G.nav.target==spots[2])
+    for i=1,8 do
+        assert(G.nav.target)
+        G.advance("Skip")
+    end
+    assert(not G.nav.target and G.nav.stops==8)
+    zone="Circuit test"
+    buttons["Goblin Vision"]:OnClick()
+    buttons["Circuit: Off"]:OnClick()
+    G.start()
+    now=now+600
+    G.cash("You loot 20 Copper")
+    assert(G.finish().circuit=="A")
+    buttons["Circuit: A"]:OnClick()
+    G.start()
+    now=now+600
+    G.cash("You loot 15 Copper")
+    G.finish()
+    local totals,best=G.circuitStats(zone)
+    assert(best=="A" and totals.B.value==15)
+    buttons["Circuit: B"]:OnClick()
+    buttons["Circuit: C"]:OnClick()
+    assert(not G.db.circuit)
+end
+print("Continuous routing, price weighting and zone circuit comparison passed")
+
+do
+    local first={id=3356,kind="Herb",x=.6,y=.52,count=1}
+    local second={id=785,kind="Herb",x=.8,y=.52,count=1}
+    G.db.nodes[1437]={first,second}
+    G.price(3356,100)
+    G.price(785,100)
+    x=.6
+    G.db.visionOff=true
+    assert(not G.current and G.startRoute("Herb"))
+    assert(G.nav.target==first)
+    loot(785,"Mageroyal","x2")
+    assert(G.nav.stops==0)
+    G.nav.paused=true
+    loot(3356,"Kingsblood","x2")
+    assert(G.nav.stops==0)
+    G.nav.paused=false
+    loot(3356,"Kingsblood","x2")
+    assert(G.nav.target==second and G.nav.stops==1 and first.reports==1)
+    assert(not G.current and not first.harvest)
+    now=now+3
+    buttons.Found:OnClick()
+    assert(G.nav.target==second)
+    x=.8
+    G.start()
+    buttons.Found:OnClick()
+    assert(G.nav.stops==2 and not G.nav.target and second.reports==1)
+    assert(not next(G.current.items) and G.current.coins==0)
+    now=now+3
+    second.foundUntil=nil
+    G.replan(G.nav)
+    loot(785,"Mageroyal","x3")
+    assert(G.nav.stops==3 and G.current.items[785]==3)
+    G.finish()
+end
+print("Automatic and manual Found, proximity, pause and session isolation passed")

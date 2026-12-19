@@ -1,10 +1,34 @@
-# Gold Goblin 1.4.0 beta 3
+# Gold Goblin 1.4.0 beta 10
+
+## Farming circuits
+
+Use Find Herbs for nearby resources. Historical minimap icons default to off. Goblin Vision has separate Map and Minimap toggles. Your saved spots and session history carry over.
+
+Use Circuit to label a run A, B or C. For example, choose A for your northern loop and B for the southern loop. The selection applies to the entire current session and future runs until changed. End and save before switching loops. Labels describe routes you follow yourself. They do not constrain the navigation arrow.
+
+Goblin Vision compares completed runs in the current zone using total estimated value divided by total active hours for each label. It suggests a circuit once two labels have at least ten minutes each. Unpriced items contribute zero. Past prices and different amounts of travel can affect comparisons.
+
+## Navigation
+
+Choose Show to filter herbs or ore, then Navigate. The five numbered spots preview a continuous route. The next target is recalculated after each gather, Skip or Empty. The ranking balances straight-line distance, estimated unit price, observed quantity and successful visits relative to reported misses. Unpriced and manual spots remain eligible.
+
+Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and excludes the spot for five minutes. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the shortest observed repeat interval, bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
+
+The arrow follows character facing and ignores terrain. Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Pause affects navigation only. X closes navigation without ending the farming session. Direct self loot matching the target within 20 yards advances navigation even outside a session. Use Found within 30 yards to confirm manually. It records a successful stop without adding items or money. Resume navigation first if paused.
+
+## Goblin Vision
+
+Open Goblin Vision next to Mini on the Dashboard. Start a session to automatically save nearby player positions when a recognized gathering cast is followed within eight seconds by matching Classic herb or ore loot. Auto mark can be switched off. Use Mark Herb or Mark Ore at your feet for custom resources or missed casts. Manual marking also works outside sessions. Locations persist across characters independently of session history and diagnostics.
+
+The north-up grid represents your current zone map. Cyan marks you, green marks herbs and amber marks ore. Larger dots indicate more visits. Warmer grid cells show more confirmed harvest visits since Beta 9. Faded dots indicate a temporary wait. The addon cannot verify respawns, detect live nodes or illuminate 3D objects. Missing position APIs disable mapping only.
+
+City pause is optional. Entering a recognized English capital during a run stops active time and loot until manual resume or finish. History shows this pause separately. Travel outside capitals still counts. The percentage compares estimated hourly value to the last positive run for the same character label and primary zone.
 
 ## Developer Mode
 
 In Settings, open Developer Mode and turn logging on before reproducing an issue. Export diagnostics refreshes the preview and selects the report. Copy with Ctrl+C, inspect it and paste it into a bug report. Nothing is uploaded automatically. Back returns to Settings.
 
-Logging defaults to off. The latest 150 entries are shared across characters and saved locally by WoW at logout or reload. Turning logging off retains existing entries. Clear log and confirm to erase only the diagnostic entries. The report includes times, zones, item IDs, quantities, prices in copper, fee and valuation decisions, session totals, auction results, scan elapsed time and a frame-rate sample when available. Lua error summaries cover instrumented event and auction paths only. The report omits player names, raw messages and full error text.
+Logging defaults to off. The latest 2000 entries are shared across characters and saved locally by WoW at logout or reload. Turning logging off retains existing entries. Clear log and confirm to erase only the diagnostic entries. The report includes times, zones, item IDs, quantities, prices in copper, fee and valuation decisions, session totals, auction results, gather coordinates, quote timestamps, scan elapsed time and a frame-rate sample when available. Lua error summaries cover instrumented event and auction paths only. The report omits player names, raw messages and full error text.
 ## Beta 2 changes
 
 - Click a table heading to sort, click again to reverse, or use the mouse wheel to turn pages. Prices has a Show button that cycles through all, live AH, stale, missing, manual and cached quotes. Combine it with the search field.

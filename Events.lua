@@ -1,10 +1,11 @@
 local G=GoldGoblin
 local events=CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
-events:SetScript("OnEvent",G.guarded("Event",function(self,event,msg)
+events:SetScript("OnEvent",G.guarded("Event",function(self,event,msg,cast,spell)
     if event=="ADDON_LOADED" then
         if msg~="GoldGoblin" then return end
         G.load()
+        pcall(self.RegisterEvent,self,"UNIT_SPELLCAST_SUCCEEDED")
         G.record("Addon loaded","fee%",G.db.cut or 5)
         G.mapButton()
         G.installTips()
@@ -18,6 +19,7 @@ events:SetScript("OnEvent",G.guarded("Event",function(self,event,msg)
         end
         self:SetScript("OnUpdate",G.guarded("Auction tick",G.auctionTick))
         print("Gold Goblin loaded. Type /gg to open.")
+    elseif event=="UNIT_SPELLCAST_SUCCEEDED" then G.gatherCast(msg,spell)
     elseif event=="CHAT_MSG_LOOT" then G.loot(msg)
     elseif event=="CHAT_MSG_MONEY" then G.cash(msg)
     elseif event=="PLAYER_LOGOUT" then G.finish()
