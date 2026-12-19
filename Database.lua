@@ -16,4 +16,5 @@ function G.load()
     G.db.daily[realm]=G.db.daily[realm] or {}
     G.daily=G.db.daily[realm]
     G.trimDays(math.floor(time()/86400))
+    G.AI.initialize()
 end

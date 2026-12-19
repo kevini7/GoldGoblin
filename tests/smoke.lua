@@ -695,6 +695,8 @@ do
     local AI=G.AI
     local map=1437
     G.db.learning={}
+    G.db.sharedResources={Herb={},Ore={}}
+    G.db.routeMode="Profit"
     local s=AI.state(map,"Herb")
     local n={id=3356,kind="Herb",x=x,y=.52,count=0}
     G.db.nodes[map]={n}
@@ -731,9 +733,15 @@ do
     buttons.Intelligence:OnClick()
     buttons["Export training CSV"]:OnClick()
     assert(inputs[8]:GetText()==table.concat(csv,"\n"))
-    buttons["Explore: Off"]:OnClick()
-    assert(G.db.explore)
-    G.db.explore=false
+    buttons["Resource stats"]:OnClick()
+    assert(inputs[8]:GetText():find("2/3"))
+    assert(AI.routeValue(100,0,.5)==100)
+    buttons["Route: Profit"]:OnClick()
+    assert(AI.routeValue(100,0,.5)>100)
+    buttons["Route: Balanced"]:OnClick()
+    assert(AI.routeValue(100,0,.5)>AI.routeValue(100,50,.5))
+    buttons["Route: Research"]:OnClick()
+    assert(G.db.routeMode=="Profit")
 
     -- Learn a synthetic correlation, then reverse it and check recovery.
     local a=AI.state(1000,"Herb")
@@ -749,7 +757,9 @@ do
     for i=1,100 do
         s.scores[i]={baseline=.5,logistic=.5,bayes=i%2==1 and .9 or .1,y=i%2}
         AI.evaluate(s)
-        if i<100 then assert(AI.active(s)=="baseline") end
+        local weight=i<25 and 0 or i<50 and .15 or i<100 and .35 or 1
+        local p=AI.blend(s,{baseline=.5,bayes=.9})
+        assert(math.abs(p-(.5+.4*weight))<.00001)
     end
     assert(AI.active(s)=="bayes")
     local _,_,_,_,chosen=G.model(map)(n)
@@ -771,3 +781,46 @@ do
     end
 end
 print("Online learning, pre-outcome scoring, promotion, fallback, persistence and CSV passed")
+
+do
+    local AI=G.AI
+    G.nav=nil
+    G.db.learning={}
+    G.db.sharedResources=nil
+    local function node(at,ok,trained)
+        return {kind="Herb",x=.5,y=.5,visits={{at=at,ok=ok,source=ok and "Found" or "Empty",
+            id=3356,hour=0,day=2,predictions=trained and {} or nil}}}
+    end
+    G.db.nodes={[900]={node(200,false),node(100,true),node(300,true,true)},[1437]={}}
+    G.load()
+    local s=AI.state(900,"Herb")
+    -- Positive first, then negative. Reversing order reverses the bias.
+    assert(s.weights.bias<0 and s.trained==2 and s.replayed==2 and s.checked==0)
+    G.load()
+    assert(s.trained==2 and G.db.sharedResources.Herb[3356].total==3)
+    local h=AI.state(1437,"Herb")
+    assert(AI.prior(h,3356,.5)>.5 and AI.prior(h,785,.5)==.5)
+    assert(AI.prior(AI.state(1437,"Ore"),3356,.5)==.5)
+    for i=1,100 do s.scores[i]={y=1,baseline=.5,logistic=.9,bayes=.8} end
+    AI.evaluate(s)
+    assert(s.remaining==5 and s.winner=="baseline")
+    local sessions=#G.db.history
+    local function gather()
+        events:OnEvent("UNIT_SPELLCAST_SUCCEEDED","player","cast",2366)
+        loot(3356,"Kingsblood","x2")
+    end
+    buttons["Always Learn: On"]:OnClick()
+    gather()
+    assert(h.trained==0)
+    buttons["Always Learn: Off"]:OnClick()
+    G.db.visionOff=true
+    gather()
+    G.db.visionOff=false
+    loot(3356,"Kingsblood","x2")
+    assert(h.trained==0)
+    gather()
+    gather()
+    assert(h.background==1 and h.trained==1 and h.checked==0)
+    assert(not G.current and #G.db.history==sessions and AI.export(1437,"Herb")[2]:match(",0,1$"))
+end
+print("Replay, shared resource priors, outcome balance and background learning passed")

@@ -70,14 +70,19 @@ for _,id in ipairs({2770,2771,2772,2775,2776,3858,7911,10620}) do ores[id]=true 
 local herbs={}
 for _,id in ipairs({765,785,2447,2449,2450,2453,3355,3356,3357,3358,3369,3818,3819,
     3820,3821,4625,8831,8836,8838,8839,8845,8846,13463,13464,13465,13466,13467,13468}) do herbs[id]=true end
+function G.canGather()
+    if G.db.visionOff then return false end
+    if G.current then return not not G.current.last end
+    return G.db.alwaysLearn
+end
 function G.gatherCast(unit,spell)
-    if unit~="player" or not G.current or not G.current.last then return end
+    if unit~="player" or not G.canGather() then return end
     local kind=spells[spell]
     if kind then G.pendingGather={session=G.current,kind=kind,at=GetTime()} end
 end
 function G.gatherLoot(id,quantity)
     local kind=ores[id] and "Ore" or herbs[id] and "Herb"
-    if not kind or G.db.visionOff then return end
+    if not kind or not G.canGather() then return end
     if not G.pendingGather or G.pendingGather.session~=G.current or G.pendingGather.kind~=kind or GetTime()-G.pendingGather.at>8 then
         G.record("Vision","unmatched loot",id)
         return
@@ -148,8 +153,8 @@ function G.route(map,x,y,filter,skip,limit)
                     value=value*2*(hits+2)/(hits+(n.misses or 0)+4)
                 end
                 if n.imported and not n.verified then value=value*.65 end
-                -- Bounded uncertainty bonus leaves prices and displayed EV intact.
-                if G.db.explore then value=value*(1+.3/math.sqrt(samples+1)) end
+                -- Exploration changes ranking only.
+                value=G.AI.routeValue(value,samples,p)
                 pool[#pool+1]={node=n,value=value,expected=expected,estimates=estimates}
             elseif not earliest or ready<earliest then earliest=ready end
         end
