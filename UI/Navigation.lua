@@ -1,7 +1,7 @@
 local G=GoldGoblin
 local hud=CreateFrame("Frame","GoldGoblinNavigation",UIParent)
 G.hud=hud
-hud:SetSize(204,241)
+hud:SetSize(204,295)
 hud:SetFrameStrata("HIGH")
 hud:SetClampedToScreen(true)
 hud:EnableMouse(true)
@@ -47,25 +47,25 @@ local function button(x,y,w,name,fn)
     return b
 end
 button(179,4,22,"X",function() G.nav=nil hud:Hide() end)
-button(7,151,93,"Found",function() G.advance("Found") end)
-button(7,180,93,"Skip",function() G.advance("Skip") end)
-button(104,151,93,"Empty",function() G.advance("Empty") end)
-local pause=button(104,180,93,"Pause",function()
+button(7,205,93,"Found",function() G.advance("Found") end)
+button(7,234,93,"Skip",function() G.advance("Skip") end)
+button(104,205,93,"Empty",function() G.advance("Empty") end)
+local pause=button(104,234,93,"Pause",function()
     local nav=G.nav
     nav.paused=not nav.paused
     if not nav.paused then G.replan(nav) end
 end)
-button(7,209,55,"Size",function()
+button(7,263,55,"Size",function()
     local s=G.db.hudScale or 1
     G.db.hudScale=s>=1.4 and .8 or s+.2
     style()
 end)
-button(64,209,54,"Fade",function()
+button(64,263,54,"Fade",function()
     local a=G.db.hudAlpha or 1
     G.db.hudAlpha=a<=.61 and 1 or a-.2
     style()
 end)
-local sound=button(120,209,77,"Sound",function() G.db.navSound=not G.db.navSound end)
+local sound=button(120,263,77,"Sound",function() G.db.navSound=not G.db.navSound end)
 
 -- Draw a directional chevron without relying on client-specific arrow art.
 local lines={}
@@ -86,6 +86,24 @@ local function arrow(x,y,r,g,b)
     segment(2,28,0,7,20)
     segment(3,28,0,7,-20)
 end
+local chanceText,lastText,valueText=text(148),text(165),text(182)
+local lastTarget,checked=nil,0
+local function forecast(map,n)
+    if n==lastTarget and GetTime()-checked<1 then return end
+    lastTarget,checked=n,GetTime()
+    if not n then
+        chanceText:SetText("")
+        lastText:SetText("")
+        valueText:SetText("")
+        return
+    end
+    local chance,count,value,linked=G.model(map)(n)
+    chanceText:SetText(G.forecastLabel(chance,count)..(linked and " • nearby" or ""))
+    local last=n.harvest and math.max(0,math.floor((time()-n.harvest)/60))
+    lastText:SetText(n.imported and not n.verified and "Unverified import" or
+        (last and ("Gathered "..last.."m ago") or "No gather time"))
+    valueText:SetText(value and ("Expected  "..G.money(value)) or "No price")
+end
 local function update()
     local nav=G.nav
     if not nav then hud:Hide() return end
@@ -99,6 +117,7 @@ local function update()
         G.replan(nav)
     end
     local n=nav.target
+    forecast(nav.map,n)
     title:SetText(n and (n.id and G.itemLabel(n.id) or n.kind) or "Waiting for spots")
     detail:SetText(n and string.format("Stop %d   %.2f, %.2f",nav.stops+1,n.x*100,n.y*100)
         or "Estimated revisit")

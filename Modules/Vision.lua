@@ -29,8 +29,12 @@ function G.mark(kind,id,quantity)
     G.db.nodes[map]=nodes
     local now=time()
     local node
+    local best=.004^2
     for _,n in ipairs(nodes) do
-        if n.kind==kind and distance(n,x,y)<.004^2 then node=n break end
+        if n.kind==kind then
+            local d=distance(n,x,y)
+            if d<best then node,best=n,d end
+        end
     end
     if not node then
         node={x=x,y=y,kind=kind,count=0}
@@ -43,6 +47,7 @@ function G.mark(kind,id,quantity)
         node.last=now
     end
     if id then
+        G.observe(map,node,"Gather",quantity or 1,now)
         node.units=(node.units or 0)+(quantity or 1)
         if not node.harvest or now-node.harvest>=60 then
             node.hits=(node.hits or 0)+1
@@ -84,49 +89,82 @@ end
 -- Earlier builds saved manual and automatic marks together. Only confirmed
 -- harvests start a wait. A short return is a proxy for availability.
 function G.readyAt(n)
-    local interval=math.max(120,math.min(n.repeatTime or 300,900))
+    local interval=G.waitFor(n)
     return math.max(n.foundUntil or 0,n.emptyUntil or 0,n.harvest and n.harvest+interval or 0)
 end
 
-local function weight(n,prices)
-    local id=n.id
-    if id and not prices[id] then prices[id]=G.estimate(id) or 0 end
-    local hits=n.hits or 0
-    local yield=hits>0 and n.units/hits or 1
-    local value=(prices[id] or 0)*yield
-    local successes=hits+(n.reports or 0)
-    local reliability=(successes+2)/(successes+(n.misses or 0)+2)
-    return math.sqrt(100+value)*reliability
+-- Compare expected copper per second over two stops. Restrict the
+-- lookahead to the best direct candidates to bound the cost on dense maps.
+local function choose(pool,x,y,w,h)
+    local function travel(a,b,n)
+        return 6+math.sqrt(((n.x-a)*w)^2+((n.y-b)*h)^2)/7
+    end
+    local shortlist={}
+    for i,c in ipairs(pool) do
+        c.seconds=travel(x,y,c.node)
+        c.rate=c.value/c.seconds
+        local j=#shortlist+1
+        while j>1 and pool[shortlist[j-1]].rate<c.rate do j=j-1 end
+        if j<=12 then
+            table.insert(shortlist,j,i)
+            shortlist[13]=nil
+        end
+    end
+    local best,score
+    for _,i in ipairs(shortlist) do
+        local c=pool[i]
+        local nextRate=0
+        for _,j in ipairs(shortlist) do
+            if i~=j then
+                local other=pool[j]
+                local seconds=c.seconds+travel(c.node.x,c.node.y,other.node)
+                nextRate=math.max(nextRate,(c.value+other.value)/seconds)
+            end
+        end
+        local rank=.65*c.rate+.35*nextRate
+        if not best or rank>score then best,score=i,rank end
+    end
+    return best
 end
 
 -- Five suggestions fit on screen. Navigation requests a fresh stop after
 -- every decision, so the preview length never limits the circuit.
 function G.route(map,x,y,filter,skip,limit)
     local w,h=G.mapSize(map)
-    local pool,route,prices={},{},{}
+    local pool,route={},{}
+    local model=G.model(map)
     local now,count,earliest=time(),0,nil
+    local plan={seconds=0,value=0,priced=0}
     for _,n in ipairs(G.db.nodes and G.db.nodes[map] or {}) do
         if filter=="All" or filter==n.kind then
             count=count+1
             local ready=math.max(G.readyAt(n),skip and skip[n] or 0)
             if ready<=now then
-                pool[#pool+1]={node=n,weight=weight(n,prices)}
+                local p,samples,expected=model(n)
+                -- Preserve a small exploration budget for unknown prices.
+                local value=expected or 50*p
+                if samples==0 then
+                    local hits=(n.hits or 0)+(n.reports or 0)
+                    value=value*2*(hits+2)/(hits+(n.misses or 0)+4)
+                end
+                if n.imported and not n.verified then value=value*.65 end
+                pool[#pool+1]={node=n,value=value,expected=expected}
             elseif not earliest or ready<earliest then earliest=ready end
         end
     end
     while #pool>0 and #route<(limit or 5) do
-        local best,score
-        for i,candidate in ipairs(pool) do
-            local n=candidate.node
-            local yards=math.sqrt(((n.x-x)*(w or 3000))^2+((n.y-y)*(h or 2000))^2)
-            local rank=candidate.weight/(50+yards)
-            if not score or rank>score then best,score=i,rank end
+        local best=choose(pool,x,y,w or 3000,h or 2000)
+        local stop=table.remove(pool,best)
+        local n=stop.node
+        plan.seconds=plan.seconds+stop.seconds
+        if stop.expected then
+            plan.value=plan.value+stop.expected
+            plan.priced=plan.priced+1
         end
-        local n=table.remove(pool,best).node
         route[#route+1]=n
         x,y=n.x,n.y
     end
-    return route,count,earliest
+    return route,count,earliest,plan
 end
 
 function G.circuitStats(zone)

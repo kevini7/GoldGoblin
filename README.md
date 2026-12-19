@@ -1,4 +1,18 @@
-# Gold Goblin 1.4.0 beta 10
+# Gold Goblin 1.4.0 beta 11
+
+## Learning from visits
+
+Start a farming session and leave Auto mark on. Gather normally, use Empty for a checked miss, and use Skip for an unchecked spot. Found manually confirms a success. Reports and observations are saved locally across characters separately from diagnostics. The latest 60 checks per spot retain timestamps, source, quantity when available, elapsed time, nearby activity and the estimate made before the outcome. Repeated strikes within 60 seconds count as one visit. Older totals remain available but cannot recreate past timestamps.
+
+After three checks the HUD displays estimated find chance. Low (3–9), Medium (10–29) and High (30+) describe the number of checks, not a guarantee of accuracy. The model starts with two successes and two misses as a neutral prior. It adjusts for local weekday, four-hour window and elapsed time since harvest when each group has at least four observations. A recent gather at a particular neighbour 15–120 yards away within three minutes reduces the estimate only after at least five checks with and five without that neighbour and a success gap above 20 percentage points. This cannot establish a shared spawn pool or identify other players.
+
+Goblin Vision → Insights shows local time patterns and nearby comparisons. Forecast error is the mean squared difference between forecasts and outcomes. Compare against 0.250 for a constant 50% guess. Recording only successful gathers biases the results upward.
+
+Route estimates multiply expected quantity by the current estimated unit value and find probability. Ranking considers the top twelve direct stops and one onward leg, assuming seven yards per second and six seconds per stop. The preview sums up to five stops. Terrain and combat can make travel slower. Compare actual saved circuit rates before changing routes.
+
+## Optional location imports
+
+In Insights, import from a loaded GatherMate2 addon with compatible Classic node IDs and zone maps. Import GatherMate2_Data into GatherMate2 first if you use it. Alternatively paste CSV rows from a source you can use, one per line, e.g. `1437,3356,23.37,48.58` for Wetlands, Kingsblood and percentage coordinates. Only supported Classic herb and ore IDs in the current map are accepted. Each click adds up to 500 unique spots. No third-party locations are bundled. Imported spots are faded and marked with an asterisk until confirmed. They receive a routing discount and never seed successful visits.
 
 ## Farming circuits
 
@@ -12,7 +26,7 @@ Goblin Vision compares completed runs in the current zone using total estimated 
 
 Choose Show to filter herbs or ore, then Navigate. The five numbered spots preview a continuous route. The next target is recalculated after each gather, Skip or Empty. The ranking balances straight-line distance, estimated unit price, observed quantity and successful visits relative to reported misses. Unpriced and manual spots remain eligible.
 
-Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and excludes the spot for five minutes. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the shortest observed repeat interval, bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
+Skip ignores a spot for 90 seconds on this route. Empty works within 30 yards, records a miss and excludes the spot for five minutes. A confirmed gather starts a five-minute wait until there is return history. Subsequent waits use the median observed successful return (using a legacy interval until new observations exist), bounded between two and fifteen minutes. These are estimates. When every spot is resting, the HUD counts down and automatically checks again.
 
 The arrow follows character facing and ignores terrain. Drag the HUD to move it. Size and Fade cycle through display settings. Sound defaults off and can play once per stop inside 15 yards. Pause affects navigation only. X closes navigation without ending the farming session. Direct self loot matching the target within 20 yards advances navigation even outside a session. Use Found within 30 yards to confirm manually. It records a successful stop without adding items or money. Resume navigation first if paused.
 

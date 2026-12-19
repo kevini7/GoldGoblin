@@ -11,6 +11,7 @@ local function place(pool,parent,i,n,x,y,size)
     end
     local icon=n.id and G.info(n.id).icon
     t:SetTexture(icon or (n.kind=="Herb" and 134400 or 134566))
+    t:SetAlpha(n.imported and not n.verified and .45 or 1)
     t:SetSize(size,size)
     t:ClearAllPoints()
     t:SetPoint("CENTER",parent,"TOPLEFT",x,-y)

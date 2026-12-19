@@ -408,7 +408,7 @@ events:OnUpdate()
 local ok=pcall(G.guarded("Sample",function() error("Fake.lua:27: nil value secret",0) end))
 assert(not ok)
 buttons["Export diagnostics"]:OnClick()
-local report=inputs[#inputs]:GetText()
+local report=inputs[7]:GetText()
 assert(report:find("Loot 998877 x 3") and report:find("Coins 11"))
 assert(report:find("elapsed_ms") and report:find("Fake.lua:27 nil value"))
 assert(not report:find("secret") and not report:find("Never export") and not report:find(player))
@@ -632,3 +632,61 @@ do
     G.finish()
 end
 print("Automatic and manual Found, proximity, pause and session isolation passed")
+
+do
+    local map=1437
+    G.db.nodes[map]={}
+    local result=G.importSpots(map,"1437,3356,23.37,48.58\n1437,3356,23.4,48.6\n1438,3356,33,60\n1437,1,30,40\nbad")
+    assert(result=="Added 1 spots. Skipped 4.")
+    local n=G.db.nodes[map][1]
+    assert(n.imported=="CSV" and not n.verified and not n.visits and n.count==0)
+    assert(G.importSpots(map,nil):find("unavailable"))
+    local gm={}
+    function gm:GetNodesForZone(zone,profession,all)
+        assert(zone==map and all)
+        return pairs(profession=="Mining" and {[1]=201} or {[2]=411})
+    end
+    function gm:DecodeLoc(key)
+        if key==1 then return .3,.5 end
+        return .2337,.4858
+    end
+    LibStub=function() return {GetAddon=function() return gm end} end
+    assert(G.importSpots(map,nil)=="Added 1 spots. Skipped 1.")
+    assert(G.db.nodes[map][2].id==2770)
+    buttons["Goblin Vision"]:OnClick()
+    buttons.Insights:OnClick()
+    local route,_,_,plan=G.route(map,.2,.5,"All")
+    assert(#route==2 and plan.value>0 and plan.priced>=1 and plan.seconds>12)
+    local t=time()-36000
+    local function observe(offset,event)
+        G.observe(map,n,event,event=="Gather" and 2 or nil,t+offset)
+        if event=="Gather" then n.harvest=t+offset end
+    end
+    observe(0,"Found")
+    observe(1,"Gather")
+    assert(n.verified and #n.visits==1 and n.visits[1].qty==2)
+    observe(301,"Gather")
+    observe(901,"Gather")
+    observe(1801,"Gather")
+    assert(n.medianReturn==600 and G.waitFor(n)==600)
+    assert(not n.visits[3].forecast and n.visits[4].forecast)
+    local p,count=G.predict(n,t+2701)
+    assert(count==4 and p>.5)
+    local other={kind="Herb",x=n.x+.06,y=n.y,count=1}
+    table.insert(G.db.nodes[map],other)
+    for i=1,6 do observe(2000+i*500,"Found") end
+    for i=1,6 do
+        other.harvest=t+5000+i*500-40
+        observe(5000+i*500,"Empty")
+    end
+    local key=n.visits[#n.visits].near
+    local adjusted,_,linked=G.predict(n,t+8100,key)
+    assert(key and linked and adjusted<G.predict(n,t+8100))
+    local a=G.zoneEvidence(map,"Herb")
+    assert(a.count==16 and a.wins==10 and a.near==6 and a.scored==13 and a.error>0)
+    assert(a.hours[n.visits[1].hour] and a.days[n.visits[1].day])
+    for i=1,65 do observe(9000+i*350,"Empty") end
+    assert(#n.visits==60 and G.predict(n,time())<.1)
+    assert(G.zoneEvidence(map,"Ore").imports==1)
+end
+print("Forecasts, repeat visits, time windows, neighbours, imports and retention passed")
